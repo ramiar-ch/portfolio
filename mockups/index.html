@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Phase 0 mockups</title>
+<style>
+@font-face{font-family:"Source Serif 4";src:url("fonts/SourceSerif4.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+html,body{margin:0;padding:0}
+body{background:#F5EFE0;color:#2B2B2B;font-family:"Source Serif 4",Georgia,serif;padding:24px 32px}
+h1{font-size:22px;font-weight:400;margin:0 0 16px}
+h2{font-size:15px;font-weight:400;margin:28px 0 10px;color:#6b6558}
+.wrap{transform-origin:top left;overflow:hidden}
+.desk{width:1440px;height:900px;border:0;display:block}
+.ph{width:390px;height:844px;border:0;display:block}
+.row{display:flex;gap:24px;flex-wrap:wrap}
+.card a{color:#2B2B2B}
+.card .meta{font-size:13px;margin:6px 0}
+table{border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{border:1px solid #c9c0a8;padding:5px 12px;text-align:left;font-weight:400}
+th{background:#efe7d2}
+.sw{display:inline-block;width:0.9em;height:0.9em;vertical-align:-0.1em;border:1px solid #c9c0a8}
+.note{margin-top:10px;font-size:13px;color:#6b6558}
+</style></head>
+<body>
+<h1>Phase 0 mockups</h1>
+
+<h2>Chosen direction</h2>
+<p class="note">Colours from A (cream #F5EFE0, grey #2B2B2B, no accent) · characters from B (10-level ramp for Lorenz, coverage-shaded ramp for the grapher) · density from C (220 cols) · canvas font JetBrains Mono · banner figlet Standard — <a href="chosen.html">see it</a> (<a href="chosen.html?view=phone">phone</a>)</p>
+<p class="note">How we got there: <a href="styles.html">character styles</a> · <a href="fonts.html">canvas fonts &amp; banner fonts</a></p>
+
+<h2>Desktop</h2>
+<div class="row" id="desk"></div>
+
+<h2>Phone (?view=phone)</h2>
+<div class="row" id="phones"></div>
+
+<h2>Compare — mix and match: pick per row</h2>
+<table id="cmp"></table>
+<p class="note">Mix and match: pick per row.</p>
+
+<script>
+var M = [
+  {id:'A',bg:'#F5EFE0',fg:'#2B2B2B',accent:'none',lor:'ramp  .:-=+*#%@',gr:'box-drawing ─ ╱ ╲ │',cols:160,font:'JetBrains Mono',banner:'Standard'},
+  {id:'B',bg:'#FAF6EC',fg:'#3A3A3A',accent:'#B03A2E',lor:'ramp  .:-=+*#%@',gr:'coverage ramp',cols:100,font:'IBM Plex Mono',banner:'Slant'},
+  {id:'C',bg:'#F2EAD3',fg:'#333333',accent:'#2F5D8A',lor:'ASCII - / \\ |',gr:'ASCII - / \\ |',cols:220,font:'Courier Prime',banner:'Small'},
+  {id:'D',bg:'#FBF8F1',fg:'#262626',accent:'#B07D2B',lor:'ramp  .:+#',gr:'box-drawing ─ ╱ ╲ │',cols:130,font:'system mono',banner:'ANSI Shadow'}
+];
+var DS = 0.27, PS = 0.42;
+var desk = document.getElementById('desk');
+M.forEach(function(m){
+  var d = document.createElement('div');
+  d.className = 'card';
+  var w = Math.round(1440*DS), h = Math.round(900*DS);
+  d.innerHTML = '<div class="wrap" style="width:'+w+'px;height:'+h+'px">'+
+    '<iframe class="desk" src="'+m.id.toLowerCase()+'.html" style="transform:scale('+DS+')"></iframe></div>'+
+    '<div class="meta"><b>'+m.id+'</b> — '+m.lor+' / '+m.gr+', '+m.cols+' cols, '+m.font+' · <a href="'+m.id.toLowerCase()+'.html">open full size</a></div>';
+  desk.appendChild(d);
+});
+var ph = document.getElementById('phones');
+M.forEach(function(m){
+  var d = document.createElement('div');
+  var w = Math.round(390*PS), h = Math.round(844*PS);
+  d.innerHTML = '<div class="wrap" style="width:'+w+'px;height:'+h+'px">'+
+    '<iframe class="ph" src="'+m.id.toLowerCase()+'.html?view=phone" style="transform:scale('+PS+')"></iframe></div>'+
+    '<div class="meta"><b>'+m.id+'</b> phone · <a href="'+m.id.toLowerCase()+'.html?view=phone">open</a></div>';
+  ph.appendChild(d);
+});
+function swatch(hex){return '<span class="sw" style="background:'+hex+'"></span> ';}
+var rows = [
+  ['cream', function(m){return swatch(m.bg)+m.bg;}],
+  ['grey', function(m){return swatch(m.fg)+m.fg;}],
+  ['accent', function(m){return m.accent==='none'?'none':swatch(m.accent)+m.accent;}],
+  ['Lorenz chars', function(m){return m.lor;}],
+  ['grapher chars', function(m){return m.gr;}],
+  ['density', function(m){return m.cols+' cols';}],
+  ['canvas font', function(m){return m.font;}],
+  ['banner font', function(m){return m.banner;}]
+];
+var t = '<tr><th></th>'+M.map(function(m){return '<th>'+m.id+'</th>';}).join('')+'</tr>';
+rows.forEach(function(r){
+  t += '<tr><th>'+r[0]+'</th>'+M.map(function(m){return '<td>'+r[1](m)+'</td>';}).join('')+'</tr>';
+});
+document.getElementById('cmp').innerHTML = t;
+</script>
+</body></html>
