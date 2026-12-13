@@ -130,6 +130,22 @@ export function compileParsed(parsed: Parsed, source = ''): Curve {
   return { ...base, form: 'parametric', x: bind(parsed.x), y: bind(parsed.y) };
 }
 
+function hasVariable(node: Node): boolean {
+  if (node.type === 'var') return true;
+  if (node.type === 'neg') return hasVariable(node.arg);
+  if (node.type === 'bin') return hasVariable(node.left) || hasVariable(node.right);
+  if (node.type === 'call') return node.args.some(hasVariable);
+  return false;
+}
+
+export function evaluateConstant(source: string): number | undefined {
+  if (source.includes('=')) return undefined;
+  const parsed = parse(source);
+  if (!parsed.ok || parsed.value.form !== 'explicit' || hasVariable(parsed.value.expr)) return undefined;
+  const value = compileNode(parsed.value.expr, () => 0)(new Float64Array(1));
+  return Number.isFinite(value) ? value : undefined;
+}
+
 export function compile(source: string): CompileResult {
   const parsed = parse(source);
   if (!parsed.ok) return parsed;

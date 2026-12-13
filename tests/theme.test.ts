@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Grid } from '../src/core/grid';
 import { styleColor, theme } from '../src/core/theme';
-import { createPlaceholderScene } from '../src/scenes/placeholder';
+import { createGrapherScene, displayExpression, INITIAL_EXPRESSION } from '../src/scenes/grapher';
 
 describe('theme', () => {
   it('maps each style to its colour token', () => {
@@ -15,25 +15,34 @@ describe('theme', () => {
   });
 });
 
-describe('placeholder scene', () => {
-  it('draws its curve in the accent style and its label in the grid style', () => {
-    const scene = createPlaceholderScene();
+describe('grapher scene', () => {
+  it('draws the selected curve in the accent style and its label in the grid style', () => {
+    const scene = createGrapherScene();
     scene.init();
     scene.update(0.5, 0.016);
     const grid = new Grid(80, 30);
     grid.cellAspect = 2;
     scene.draw(grid);
-    const styles = new Set<string>();
-    for (let y = 2; y < grid.height; y++) {
+    let accented = 0;
+    for (let y = 0; y < grid.height - 2; y++) {
       for (let x = 0; x < grid.width; x++) {
         const cell = grid.get(x, y);
-        if (cell && cell.char !== ' ') {
-          styles.add(cell.style);
+        if (!cell || cell.char === ' ') continue;
+        if (cell.style === 'accent') {
+          accented++;
           expect(theme.ramp).toContain(cell.char);
+        } else if (cell.style === 'fg') {
+          expect('─│┼').toContain(cell.char);
         }
       }
     }
-    expect([...styles]).toEqual(['accent']);
-    expect(grid.get(2, 1)?.style).toBe('grid');
+    expect(accented).toBeGreaterThan(grid.width);
+    const label = displayExpression(INITIAL_EXPRESSION);
+    const start = grid.width - label.length - 2;
+    const row = grid.height - 2;
+    expect(grid.toString().split('\n')[row]?.slice(start, start + label.length)).toBe(label);
+    for (let x = start; x < start + label.length; x++) {
+      if (grid.get(x, row)?.char !== ' ') expect(grid.get(x, row)?.style).toBe('grid');
+    }
   });
 });
