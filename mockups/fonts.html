@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Canvas fonts — Phase 0</title>
+<style>
+@font-face{font-family:"Source Serif 4";src:url("fonts/SourceSerif4.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"IBM Plex Mono";src:url("fonts/IBMPlexMono-Regular.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Courier Prime";src:url("fonts/CourierPrime-Regular.ttf") format("truetype");font-weight:400;font-style:normal;font-display:swap}
+body{background:#F5EFE0;color:#2B2B2B;font-family:"Source Serif 4",Georgia,serif;margin:0;padding:24px 32px}
+h1{font-size:22px;font-weight:400;margin:0 0 8px}
+h2{font-size:16px;font-weight:400;margin:28px 0 4px}
+.note{font-size:13px;color:#6b6558;margin:0 0 10px}
+pre.specimen{font-size:18px;line-height:1.35;background:#F5EFE0;border:1px solid #d9d0ba;padding:10px 14px;margin:0 0 10px;overflow-x:auto}
+pre.bfig{font-family:"JetBrains Mono",monospace;font-size:11px;line-height:1.15;border:1px solid #d9d0ba;padding:10px 14px;margin:0;overflow-x:auto}
+.frame{width:1200px;height:500px;outline:1px solid #d9d0ba}
+a{color:#2B2B2B}
+</style></head>
+<body>
+<h1>Canvas fonts</h1>
+<p class="note">Colours: cream #F5EFE0 · grey #2B2B2B · no accent · 220 cols · character style A · <a href="index.html">← all mockups</a></p>
+<script src="banners.js"></script>
+<script src="mockup.js"></script>
+<script>
+var SPEC =
+'Ramiar Chowdhury  0123456789\n' +
+'y = a·sin(b·x − t)   σ=10 ρ=28 β=8/3   θ π\n' +
+' .:-=+*#%@\n' +
+'─ │ ┼ ╱ ╲  - / \\ | _';
+var FONTS = [
+  {name:'JetBrains Mono', stack:'"JetBrains Mono", monospace', note:'full glyph coverage'},
+  {name:'IBM Plex Mono', stack:'"IBM Plex Mono", "JetBrains Mono", monospace', note:'no Greek σ ρ β (falls back)'},
+  {name:'Courier Prime', stack:'"Courier Prime", "JetBrains Mono", monospace', note:'typewriter; no box-drawing, | renders dashed'},
+  {name:'System mono', stack:'ui-monospace, "SF Mono", Menlo, monospace', note:'differs per OS (SF Mono on Mac, Consolas on Windows)'}
+];
+FONTS.forEach(function(f){
+  var h = document.createElement('h2'); h.textContent = f.name;
+  var n = document.createElement('p'); n.className='note'; n.textContent = f.note;
+  var pre = document.createElement('pre'); pre.className='specimen';
+  pre.style.fontFamily = f.stack; pre.textContent = SPEC;
+  var fr = document.createElement('div'); fr.className='frame';
+  document.body.append(h, n, pre, fr);
+  renderMockup({
+    id: f.name, bg:'#F5EFE0', fg:'#2B2B2B', accent:null,
+    lorenz:{style:'ramp',ramp:' .:-=+*#%@'}, lorenzDesc: f.name,
+    grapher:{style:'lines'}, grapherDesc: f.name,
+    cols:220, fontFamily:f.stack, fontDesc:f.name, banner:'Standard',
+    target:fr, width:1200, height:500
+  });
+});
+var bh = document.createElement('h2'); bh.textContent = 'Banner fonts';
+document.body.appendChild(bh);
+['Standard','Slant','Small','ANSI Shadow'].forEach(function(name){
+  var n = document.createElement('p'); n.className='note'; n.textContent = name;
+  var pre = document.createElement('pre'); pre.className='bfig';
+  pre.textContent = (window.BANNERS[name]||[]).join('\n');
+  document.body.append(n, pre);
+});
+</script>
+</body></html>
