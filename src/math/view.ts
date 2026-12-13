@@ -115,3 +115,14 @@ export function formatTick(value: number, step: number): string {
   const text = value.toFixed(decimals);
   return (Number(text) === 0 ? (0).toFixed(decimals) : text).replace('-', '−');
 }
+
+export function fitCamera(window: View, viewport: Viewport): Camera {
+  const halfWidth = (window.xMax - window.xMin) / 2;
+  const halfHeight = (window.yMax - window.yMin) / 2;
+  const ratio = Math.max(1, viewport.width) / Math.max(1, viewport.height * viewport.cellAspect);
+  return {
+    cx: (window.xMin + window.xMax) / 2,
+    cy: (window.yMin + window.yMax) / 2,
+    halfWidth: Math.max(halfWidth, halfHeight * ratio),
+  };
+}

@@ -19,9 +19,12 @@ body {
   height: 100vh;
   height: 100dvh;
   touch-action: none;
+}
+
+#stage.pannable {
   cursor: grab;
 }
 
-#stage.dragging {
+#stage.pannable.dragging {
   cursor: grabbing;
 }
