@@ -1,7 +1,8 @@
 import type { Grid } from '../../core/grid';
 import { drawAxes, drawTickLabels, plotCurve } from '../../math/plot';
-import { defaultCamera, pan, viewOf, zoom, type Camera, type Viewport } from '../../math/view';
+import { defaultCamera, fitCamera, pan, viewOf, zoom, type Camera, type Viewport } from '../../math/view';
 import type { Scene } from '../scene';
+import { applyPreset, type Preset, type SequencePlayer } from './preset';
 import { GrapherState } from './state';
 
 export const GRAPHER_ID = 'grapher';
@@ -15,31 +16,45 @@ export interface GrapherScene extends Scene {
 }
 
 export function isGrapherScene(scene: Scene): scene is GrapherScene {
-  return scene.id === GRAPHER_ID;
+  return 'state' in scene && scene.state instanceof GrapherState;
 }
 
 export function displayExpression(source: string): string {
   return source.replaceAll('theta', 'θ').replaceAll('-', '−');
 }
 
-export function createGrapherScene(): GrapherScene {
+function fitLabel(text: string, width: number): string {
+  const chars = [...text];
+  return chars.length <= width ? text : chars.slice(0, Math.max(0, width - 1)).join('') + '…';
+}
+
+export function presetScene(preset: Preset): () => GrapherScene {
+  return () => createGrapherScene(preset);
+}
+
+export function createGrapherScene(preset?: Preset): GrapherScene {
   const state = new GrapherState();
   let camera: Camera | undefined;
   let viewport: Viewport = { width: 0, height: 0, cellAspect: 2 };
   let time = 0;
+  let player: SequencePlayer | undefined;
 
-  const current = (): Camera => (camera ??= defaultCamera(viewport));
+  const home = (): Camera => (preset?.view ? fitCamera(preset.view, viewport) : defaultCamera(viewport));
+  const current = (): Camera => (camera ??= home());
 
   return {
-    id: GRAPHER_ID,
-    title: 'Grapher',
+    id: preset?.id ?? GRAPHER_ID,
+    title: preset?.title ?? 'Grapher',
     state,
     init() {
-      if (state.expressions.length === 0) state.add(INITIAL_EXPRESSION);
+      if (state.expressions.length > 0) return;
+      if (preset) player = applyPreset(state, preset);
+      else state.add(INITIAL_EXPRESSION);
     },
     update(t, dt) {
       time = t;
       state.advance(dt);
+      if (player && !player.advance(t)) player = undefined;
     },
     draw(grid: Grid) {
       if (grid.width === 0 || grid.height === 0) return;
@@ -55,7 +70,8 @@ export function createGrapherScene(): GrapherScene {
       }
       drawTickLabels(grid, view);
       if (selected?.curve) {
-        const text = displayExpression(selected.curve.source);
+        const label = player?.id === selected.id ? player.label : undefined;
+        const text = fitLabel(label ?? displayExpression(selected.curve.source), grid.width - 4);
         grid.text(grid.width - [...text].length - 2, grid.height - 2, text, 'grid');
       }
     },
@@ -70,6 +86,7 @@ export function createGrapherScene(): GrapherScene {
     },
     dispose() {
       camera = undefined;
+      player = undefined;
     },
   };
 }

@@ -274,6 +274,20 @@ export function mountGrapherPanel(host: HTMLElement, scene: GrapherScene): Graph
 
   return {
     sync() {
+      let stale = rows.size !== state.expressions.length;
+      for (const expression of state.expressions) {
+        const row = rows.get(expression.id);
+        if (!row) {
+          stale = true;
+        } else if (row.input.value !== expression.source) {
+          row.input.value = expression.source;
+          stale = true;
+        }
+      }
+      if (stale) {
+        renderExpressions();
+        renderSliders();
+      }
       for (const slider of state.sliders) {
         const row = sliderRows.get(slider.name);
         if (row && slider.animate) updateSlider(slider, row);

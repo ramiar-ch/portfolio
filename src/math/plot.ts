@@ -325,3 +325,26 @@ export function drawTickLabels(grid: Grid, view: View): void {
     label(grid, start, row(y), text);
   }
 }
+
+export function plotSampled(
+  grid: Grid,
+  xs: ArrayLike<number>,
+  ys: ArrayLike<number>,
+  count: number,
+  view: View,
+  options: PlotOptions = {},
+): void {
+  if (count < 2) return;
+  const project = projector(grid, view);
+  const last = count - 1;
+  const point: PointFn = (u, out) => {
+    const nearest = Math.round(u);
+    const i = Math.abs(u - nearest) < SNAP ? nearest : Math.floor(u);
+    const f = u - i;
+    const x = xs[i] as number;
+    const y = ys[i] as number;
+    if (i >= last || f < SNAP) project(x, y, out);
+    else project(x + ((xs[i + 1] as number) - x) * f, y + ((ys[i + 1] as number) - y) * f, out);
+  };
+  trace(grid, point, 0, last, last, options);
+}
