@@ -2,43 +2,65 @@ import './style.css';
 import { AdaptiveQuality, baseColumns } from './core/adaptive';
 import { Grid } from './core/grid';
 import { Loop } from './core/loop';
-import { theme } from './core/theme';
+import { styleColor, theme } from './core/theme';
 import { CanvasRenderer } from './render/canvas-renderer';
-import type { Renderer } from './render/renderer';
+import type { GridLayout, Renderer } from './render/renderer';
+import { isGrapherScene } from './scenes/grapher';
 import { scenes } from './scenes/registry';
+import { mountGrapherPanel, type GrapherPanel } from './ui/grapher-panel';
+import { attachPointer } from './ui/pointer';
+
+function applyTheme(root: HTMLElement): void {
+  root.style.setProperty('--bg', theme.colors.background);
+  root.style.setProperty('--fg', theme.colors.foreground);
+  root.style.setProperty('--grid', theme.colors.grid);
+  root.style.setProperty('--accent', styleColor('accent'));
+  root.style.setProperty('--font-canvas', theme.fonts.canvas);
+  root.style.setProperty('--font-ui', theme.fonts.ui);
+}
 
 function boot(): void {
   const canvas = document.querySelector<HTMLCanvasElement>('#stage');
+  const ui = document.querySelector<HTMLElement>('#ui');
   const createScene = scenes[0];
-  if (!canvas || !createScene) return;
+  if (!canvas || !ui || !createScene) return;
+  applyTheme(document.documentElement);
 
   const renderer: Renderer = new CanvasRenderer(canvas);
   const grid = new Grid(0, 0);
   const debug = new URLSearchParams(location.search).has('debug');
   const targetFps = matchMedia('(pointer: coarse)').matches ? 30 : 60;
   const adaptive = new AdaptiveQuality({ targetFps });
-  let needsResize = true;
-
-  const scene = createScene();
-  scene.init();
+  let needsResize = false;
+  let layout: GridLayout;
+  let panel: GrapherPanel | undefined;
 
   const resize = (): void => {
-    const layout = renderer.resize(adaptive.columns(baseColumns(window.innerWidth)));
+    layout = renderer.resize(adaptive.columns(baseColumns(window.innerWidth)));
     grid.resize(layout.cols, layout.rows);
     grid.cellAspect = layout.cellHeight / layout.cellWidth;
     needsResize = false;
   };
+  resize();
+
+  const scene = createScene();
+  scene.init();
+  if (isGrapherScene(scene)) {
+    panel = mountGrapherPanel(ui, scene);
+    attachPointer(canvas, scene, () => layout);
+  }
 
   const loop = new Loop(
     ({ t, dt, fps, workMs }) => {
       if (adaptive.sample(fps, workMs, dt)) needsResize = true;
       if (needsResize) resize();
       scene.update(t, dt);
+      panel?.sync();
       grid.clear();
       scene.draw(grid);
       if (debug) {
         const text = `${fps.toFixed(0)} fps · ${workMs.toFixed(1)} ms · ${grid.width}×${grid.height}`;
-        grid.text(2, grid.height - 2, text, 'grid');
+        grid.text(2, grid.height - 1, text, 'grid');
       }
       renderer.draw(grid);
     },

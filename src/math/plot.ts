@@ -1,12 +1,9 @@
 import type { Grid } from '../core/grid';
 import { theme, type Style } from '../core/theme';
+import type { Curve } from './compile';
+import { formatTick, niceStep, ticks, type View } from './view';
 
-export interface View {
-  xMin: number;
-  xMax: number;
-  yMin: number;
-  yMax: number;
-}
+export type { View } from './view';
 
 export interface PlotOptions {
   style?: Style;
@@ -14,9 +11,204 @@ export interface PlotOptions {
   strokeWidth?: number;
 }
 
+export type Range = readonly [number, number];
+
+export const DEFAULT_RANGE: Range = [0, 2 * Math.PI];
+
 const SAMPLES_PER_COLUMN = 4;
+const SAMPLES_PER_TURN = 256;
+const MIN_INTERVALS = 64;
+const MAX_INTERVALS = 8192;
 const SUBSAMPLES = 4;
+const FULL = (1 << (SUBSAMPLES * SUBSAMPLES)) - 1;
+const MAX_SEGMENT = 0.75;
+const MAX_DEPTH = 8;
+const BUDGET = 60000;
 const LIMIT = 1e6;
+
+const SNAP = 1e-9;
+const GRIDLINE_COLUMNS = 10;
+const GRIDLINE_ROWS = 5;
+const GRIDLINE_CHAR = '·';
+const AXIS = { horizontal: '─', vertical: '│', cross: '┼' };
+
+function bitCount(mask: number): number {
+  let count = 0;
+  for (let m = mask; m !== 0; m &= m - 1) count++;
+  return count;
+}
+
+const clamp = (v: number): number => (v < -LIMIT ? -LIMIT : v > LIMIT ? LIMIT : v);
+
+class Coverage {
+  private mask = new Uint16Array(0);
+  private width = 0;
+  private height = 0;
+  private aspect = 2;
+  private reach = 0.55;
+
+  begin(grid: Grid, reach: number): void {
+    const size = grid.width * grid.height;
+    if (this.mask.length < size) this.mask = new Uint16Array(size);
+    else this.mask.fill(0, 0, size);
+    this.width = grid.width;
+    this.height = grid.height;
+    this.aspect = grid.cellAspect;
+    this.reach = reach;
+  }
+
+  stroke(x0: number, y0: number, x1: number, y1: number): void {
+    const { mask, width, height, aspect, reach } = this;
+    const ax = clamp(x0);
+    const ay = clamp(y0);
+    const bx = clamp(x1);
+    const by = clamp(y1);
+    const colFrom = Math.max(0, Math.floor(Math.min(ax, bx) - reach));
+    const colTo = Math.min(width - 1, Math.floor(Math.max(ax, bx) + reach));
+    const rowFrom = Math.max(0, Math.floor((Math.min(ay, by) - reach) / aspect));
+    const rowTo = Math.min(height - 1, Math.floor((Math.max(ay, by) + reach) / aspect));
+    const vx = bx - ax;
+    const vy = by - ay;
+    const lengthSq = vx * vx + vy * vy;
+    const inverse = lengthSq > 0 ? 1 / lengthSq : 0;
+    const reachSq = reach * reach;
+
+    for (let row = rowFrom; row <= rowTo; row++) {
+      for (let col = colFrom; col <= colTo; col++) {
+        const i = row * width + col;
+        let m = mask[i] as number;
+        if (m === FULL) continue;
+        for (let sy = 0; sy < SUBSAMPLES; sy++) {
+          const qy = (row + (sy + 0.5) / SUBSAMPLES) * aspect;
+          for (let sx = 0; sx < SUBSAMPLES; sx++) {
+            const bit = 1 << (sy * SUBSAMPLES + sx);
+            if (m & bit) continue;
+            const qx = col + (sx + 0.5) / SUBSAMPLES;
+            let k = ((qx - ax) * vx + (qy - ay) * vy) * inverse;
+            k = k < 0 ? 0 : k > 1 ? 1 : k;
+            const dx = qx - (ax + k * vx);
+            const dy = qy - (ay + k * vy);
+            if (dx * dx + dy * dy <= reachSq) m |= bit;
+          }
+        }
+        mask[i] = m;
+      }
+    }
+  }
+
+  flush(grid: Grid, style: Style, ramp: string): void {
+    const { mask, width, height } = this;
+    const top = ramp.length - 1;
+    for (let row = 0; row < height; row++) {
+      for (let col = 0; col < width; col++) {
+        const m = mask[row * width + col] as number;
+        if (m === 0) continue;
+        const level = Math.round((bitCount(m) / (SUBSAMPLES * SUBSAMPLES)) * top);
+        if (level === 0) continue;
+        const below = ramp.indexOf(grid.chars[row * width + col] ?? ' ');
+        grid.set(col, row, ramp.charAt(Math.max(level, below)), style);
+      }
+    }
+  }
+}
+
+const coverage = new Coverage();
+const scratch = new Float64Array(2);
+
+type PointFn = (u: number, out: Float64Array) => void;
+
+function trace(
+  grid: Grid,
+  point: PointFn,
+  from: number,
+  to: number,
+  intervals: number,
+  options: PlotOptions,
+): void {
+  const { width, height, cellAspect } = grid;
+  if (width === 0 || height === 0 || !(intervals > 0)) return;
+  const reach = (options.strokeWidth ?? 1.1) / 2;
+  const margin = reach + 1;
+  const right = width + margin;
+  const bottom = height * cellAspect + margin;
+  const maxSq = MAX_SEGMENT * MAX_SEGMENT;
+  let budget = BUDGET;
+  coverage.begin(grid, reach);
+
+  const side = (x: number, y: number): number =>
+    (x < -margin ? 1 : x > right ? 2 : 0) | (y < -margin ? 4 : y > bottom ? 8 : 0);
+
+  const refine = (
+    ua: number, ax: number, ay: number,
+    ub: number, bx: number, by: number,
+    depth: number,
+  ): void => {
+    const aOk = ax === ax && ay === ay;
+    const bOk = bx === bx && by === by;
+    if (!aOk && !bOk) return;
+    const deeper = depth < MAX_DEPTH && budget > 0;
+    if (aOk && bOk) {
+      if (side(ax, ay) & side(bx, by)) return;
+      const dx = bx - ax;
+      const dy = by - ay;
+      const lengthSq = dx * dx + dy * dy;
+      if (lengthSq <= maxSq) {
+        coverage.stroke(ax, ay, bx, by);
+        return;
+      }
+      if (!deeper) {
+        point((ua + ub) / 2, scratch);
+        const ex = (scratch[0] as number) - (ax + bx) / 2;
+        const ey = (scratch[1] as number) - (ay + by) / 2;
+        if (ex * ex + ey * ey <= lengthSq / 16) coverage.stroke(ax, ay, bx, by);
+        return;
+      }
+    } else if (!deeper) {
+      return;
+    }
+    const um = (ua + ub) / 2;
+    point(um, scratch);
+    budget--;
+    const mx = scratch[0] as number;
+    const my = scratch[1] as number;
+    refine(ua, ax, ay, um, mx, my, depth + 1);
+    refine(um, mx, my, ub, bx, by, depth + 1);
+  };
+
+  let ua = from;
+  point(ua, scratch);
+  let ax = scratch[0] as number;
+  let ay = scratch[1] as number;
+  for (let i = 1; i <= intervals; i++) {
+    const ub = from + (i / intervals) * (to - from);
+    point(ub, scratch);
+    const bx = scratch[0] as number;
+    const by = scratch[1] as number;
+    refine(ua, ax, ay, ub, bx, by, 0);
+    ua = ub;
+    ax = bx;
+    ay = by;
+  }
+  coverage.flush(grid, options.style ?? 'fg', options.ramp ?? theme.ramp);
+}
+
+function projector(grid: Grid, view: View): (x: number, y: number, out: Float64Array) => void {
+  const xScale = grid.width / (view.xMax - view.xMin);
+  const yScale = (grid.height * grid.cellAspect) / (view.yMax - view.yMin);
+  return (x, y, out) => {
+    const px = (x - view.xMin) * xScale;
+    const py = (view.yMax - y) * yScale;
+    const ok = Number.isFinite(px) && Number.isFinite(py);
+    out[0] = ok ? px : NaN;
+    out[1] = ok ? py : NaN;
+  };
+}
+
+function intervalsFor(range: Range): number {
+  const turns = Math.abs(range[1] - range[0]) / (2 * Math.PI);
+  const count = Math.ceil(turns * SAMPLES_PER_TURN);
+  return Math.min(MAX_INTERVALS, Math.max(MIN_INTERVALS, Number.isFinite(count) ? count : 0));
+}
 
 export function plotExplicit(
   grid: Grid,
@@ -24,63 +216,112 @@ export function plotExplicit(
   view: View,
   options: PlotOptions = {},
 ): void {
-  const { width, height, cellAspect } = grid;
+  const project = projector(grid, view);
+  trace(grid, (x, out) => project(x, f(x), out), view.xMin, view.xMax, grid.width * SAMPLES_PER_COLUMN, options);
+}
+
+export function plotParametric(
+  grid: Grid,
+  fx: (s: number) => number,
+  fy: (s: number) => number,
+  range: Range,
+  view: View,
+  options: PlotOptions = {},
+): void {
+  const project = projector(grid, view);
+  trace(grid, (s, out) => project(fx(s), fy(s), out), range[0], range[1], intervalsFor(range), options);
+}
+
+export function plotPolar(
+  grid: Grid,
+  r: (theta: number) => number,
+  range: Range,
+  view: View,
+  options: PlotOptions = {},
+): void {
+  const project = projector(grid, view);
+  const point: PointFn = (theta, out) => {
+    const radius = r(theta);
+    project(radius * Math.cos(theta), radius * Math.sin(theta), out);
+  };
+  trace(grid, point, range[0], range[1], intervalsFor(range), options);
+}
+
+export function plotCurve(
+  grid: Grid,
+  curve: Curve,
+  t: number,
+  view: View,
+  options: PlotOptions & { range?: Range } = {},
+): void {
+  const range = options.range ?? DEFAULT_RANGE;
+  if (curve.form === 'explicit') plotExplicit(grid, (x) => curve.y(x, t), view, options);
+  else if (curve.form === 'polar') plotPolar(grid, (theta) => curve.r(theta, t), range, view, options);
+  else plotParametric(grid, (s) => curve.x(s, t), (s) => curve.y(s, t), range, view, options);
+}
+
+function frame(grid: Grid, view: View) {
+  const { width, height } = grid;
+  const perColumn = (view.xMax - view.xMin) / width;
+  const perRow = (view.yMax - view.yMin) / height;
+  const xStep = niceStep(GRIDLINE_COLUMNS * perColumn);
+  const yStep = niceStep(GRIDLINE_ROWS * perRow);
+  return {
+    xStep,
+    yStep,
+    xs: ticks(view.xMin, view.xMax, xStep),
+    ys: ticks(view.yMin, view.yMax, yStep),
+    col: (x: number) => Math.floor((x - view.xMin) / perColumn + SNAP),
+    row: (y: number) => Math.floor((view.yMax - y) / perRow + SNAP),
+  };
+}
+
+export function drawAxes(grid: Grid, view: View): void {
+  const { width, height } = grid;
   if (width === 0 || height === 0) return;
-  const style = options.style ?? 'fg';
-  const ramp = options.ramp ?? theme.ramp;
-  const reach = (options.strokeWidth ?? 1.1) / 2;
-  const reachSq = reach * reach;
-
-  const count = width * SAMPLES_PER_COLUMN;
-  const ys = new Float64Array(count + 1);
-  const yScale = (height * cellAspect) / (view.yMax - view.yMin);
-  for (let i = 0; i <= count; i++) {
-    const value = f(view.xMin + (i / count) * (view.xMax - view.xMin));
-    const py = (view.yMax - value) * yScale;
-    ys[i] = Number.isFinite(py) ? Math.max(-LIMIT, Math.min(LIMIT, py)) : NaN;
+  const { xs, ys, col, row } = frame(grid, view);
+  for (const x of xs) {
+    const c = col(x);
+    for (let r = 0; r < height; r++) grid.set(c, r, GRIDLINE_CHAR, 'grid');
   }
+  for (const y of ys) {
+    const r = row(y);
+    for (let c = 0; c < width; c++) grid.set(c, r, GRIDLINE_CHAR, 'grid');
+  }
+  const axisRow = row(0);
+  const axisCol = col(0);
+  for (let c = 0; c < width; c++) grid.set(c, axisRow, AXIS.horizontal, 'fg');
+  for (let r = 0; r < height; r++) grid.set(axisCol, r, AXIS.vertical, 'fg');
+  grid.set(axisCol, axisRow, AXIS.cross, 'fg');
+}
 
-  const margin = Math.ceil(reach) * SAMPLES_PER_COLUMN;
-  for (let col = 0; col < width; col++) {
-    const first = Math.max(0, col * SAMPLES_PER_COLUMN - margin);
-    const last = Math.min(count, (col + 1) * SAMPLES_PER_COLUMN + margin);
-    let top = Infinity;
-    let bottom = -Infinity;
-    for (let i = first; i <= last; i++) {
-      const py = ys[i] as number;
-      if (py < top) top = py;
-      if (py > bottom) bottom = py;
-    }
-    if (top > bottom) continue;
-    const rowFrom = Math.max(0, Math.floor((top - reach) / cellAspect));
-    const rowTo = Math.min(height - 1, Math.floor((bottom + reach) / cellAspect));
+function label(grid: Grid, col: number, row: number, text: string): void {
+  const chars = [...text];
+  if (row < 0 || row >= grid.height || col < 0 || col + chars.length > grid.width) return;
+  for (let i = 0; i < chars.length; i++) {
+    const current = grid.chars[row * grid.width + col + i];
+    if (current !== ' ' && current !== GRIDLINE_CHAR) return;
+  }
+  grid.text(col, row, text, 'grid');
+}
 
-    for (let row = rowFrom; row <= rowTo; row++) {
-      let covered = 0;
-      for (let sy = 0; sy < SUBSAMPLES; sy++) {
-        const qy = (row + (sy + 0.5) / SUBSAMPLES) * cellAspect;
-        for (let sx = 0; sx < SUBSAMPLES; sx++) {
-          const qx = col + (sx + 0.5) / SUBSAMPLES;
-          for (let i = first; i < last; i++) {
-            const ay = ys[i] as number;
-            const by = ys[i + 1] as number;
-            if (ay !== ay || by !== by) continue;
-            const ax = i / SAMPLES_PER_COLUMN;
-            const vx = 1 / SAMPLES_PER_COLUMN;
-            const vy = by - ay;
-            let k = ((qx - ax) * vx + (qy - ay) * vy) / (vx * vx + vy * vy);
-            k = k < 0 ? 0 : k > 1 ? 1 : k;
-            const dx = qx - (ax + k * vx);
-            const dy = qy - (ay + k * vy);
-            if (dx * dx + dy * dy <= reachSq) {
-              covered++;
-              break;
-            }
-          }
-        }
-      }
-      const level = Math.round((covered / (SUBSAMPLES * SUBSAMPLES)) * (ramp.length - 1));
-      if (level > 0) grid.set(col, row, ramp.charAt(level), style);
-    }
+export function drawTickLabels(grid: Grid, view: View): void {
+  const { width, height } = grid;
+  if (width === 0 || height === 0) return;
+  const { xs, ys, xStep, yStep, col, row } = frame(grid, view);
+  const axisRow = row(0);
+  const axisCol = col(0);
+  const labelRow = axisRow < 0 ? 0 : axisRow >= height - 1 ? height - 1 : axisRow + 1;
+  for (const x of xs) {
+    const text = formatTick(x, xStep);
+    if (Number(text.replace('−', '-')) === 0) continue;
+    label(grid, col(x) - Math.floor([...text].length / 2), labelRow, text);
+  }
+  for (const y of ys) {
+    const text = formatTick(y, yStep);
+    if (Number(text.replace('−', '-')) === 0) continue;
+    const length = [...text].length;
+    const start = axisCol < length + 1 ? 1 : axisCol >= width ? width - 1 - length : axisCol - 1 - length;
+    label(grid, start, row(y), text);
   }
 }
