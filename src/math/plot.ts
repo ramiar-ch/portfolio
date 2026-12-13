@@ -22,6 +22,7 @@ const MAX_INTERVALS = 8192;
 const SUBSAMPLES = 4;
 const FULL = (1 << (SUBSAMPLES * SUBSAMPLES)) - 1;
 const MAX_SEGMENT = 0.75;
+const MIN_SEGMENT = 0.25;
 const MAX_DEPTH = 8;
 const BUDGET = 60000;
 const LIMIT = 1e6;
@@ -46,15 +47,23 @@ class Coverage {
   private height = 0;
   private aspect = 2;
   private reach = 0.55;
+  private colFrom = 0;
+  private colTo = -1;
+  private rowFrom = 0;
+  private rowTo = -1;
 
   begin(grid: Grid, reach: number): void {
     const size = grid.width * grid.height;
     if (this.mask.length < size) this.mask = new Uint16Array(size);
-    else this.mask.fill(0, 0, size);
+    else if (this.colTo >= this.colFrom) this.mask.fill(0);
     this.width = grid.width;
     this.height = grid.height;
     this.aspect = grid.cellAspect;
     this.reach = reach;
+    this.colFrom = grid.width;
+    this.colTo = -1;
+    this.rowFrom = grid.height;
+    this.rowTo = -1;
   }
 
   stroke(x0: number, y0: number, x1: number, y1: number): void {
@@ -67,6 +76,15 @@ class Coverage {
     const colTo = Math.min(width - 1, Math.floor(Math.max(ax, bx) + reach));
     const rowFrom = Math.max(0, Math.floor((Math.min(ay, by) - reach) / aspect));
     const rowTo = Math.min(height - 1, Math.floor((Math.max(ay, by) + reach) / aspect));
+    if (colFrom > colTo || rowFrom > rowTo) return;
+    if (colFrom < this.colFrom) this.colFrom = colFrom;
+    if (colTo > this.colTo) this.colTo = colTo;
+    if (rowFrom < this.rowFrom) this.rowFrom = rowFrom;
+    if (rowTo > this.rowTo) this.rowTo = rowTo;
+    const xLow = Math.min(ax, bx) - reach;
+    const xHigh = Math.max(ax, bx) + reach;
+    const yLow = Math.min(ay, by) - reach;
+    const yHigh = Math.max(ay, by) + reach;
     const vx = bx - ax;
     const vy = by - ay;
     const lengthSq = vx * vx + vy * vy;
@@ -80,10 +98,12 @@ class Coverage {
         if (m === FULL) continue;
         for (let sy = 0; sy < SUBSAMPLES; sy++) {
           const qy = (row + (sy + 0.5) / SUBSAMPLES) * aspect;
+          if (qy < yLow || qy > yHigh) continue;
           for (let sx = 0; sx < SUBSAMPLES; sx++) {
             const bit = 1 << (sy * SUBSAMPLES + sx);
             if (m & bit) continue;
             const qx = col + (sx + 0.5) / SUBSAMPLES;
+            if (qx < xLow || qx > xHigh) continue;
             let k = ((qx - ax) * vx + (qy - ay) * vy) * inverse;
             k = k < 0 ? 0 : k > 1 ? 1 : k;
             const dx = qx - (ax + k * vx);
@@ -97,18 +117,21 @@ class Coverage {
   }
 
   flush(grid: Grid, style: Style, ramp: string): void {
-    const { mask, width, height } = this;
+    const { mask, width } = this;
     const top = ramp.length - 1;
-    for (let row = 0; row < height; row++) {
-      for (let col = 0; col < width; col++) {
+    for (let row = this.rowFrom; row <= this.rowTo; row++) {
+      for (let col = this.colFrom; col <= this.colTo; col++) {
         const m = mask[row * width + col] as number;
         if (m === 0) continue;
+        mask[row * width + col] = 0;
         const level = Math.round((bitCount(m) / (SUBSAMPLES * SUBSAMPLES)) * top);
         if (level === 0) continue;
         const below = ramp.indexOf(grid.chars[row * width + col] ?? ' ');
         grid.set(col, row, ramp.charAt(Math.max(level, below)), style);
       }
     }
+    this.colTo = -1;
+    this.rowTo = -1;
   }
 }
 
@@ -132,8 +155,33 @@ function trace(
   const right = width + margin;
   const bottom = height * cellAspect + margin;
   const maxSq = MAX_SEGMENT * MAX_SEGMENT;
+  const minSq = MIN_SEGMENT * MIN_SEGMENT;
   let budget = BUDGET;
   coverage.begin(grid, reach);
+
+  let joining = false;
+  let sx = 0;
+  let sy = 0;
+  let ex = 0;
+  let ey = 0;
+  const emit = (ax: number, ay: number, bx: number, by: number): void => {
+    if (joining && ax === ex && ay === ey) {
+      const dx = bx - sx;
+      const dy = by - sy;
+      if (dx * dx + dy * dy > minSq) {
+        coverage.stroke(sx, sy, ex, ey);
+        sx = ax;
+        sy = ay;
+      }
+    } else {
+      if (joining) coverage.stroke(sx, sy, ex, ey);
+      sx = ax;
+      sy = ay;
+      joining = true;
+    }
+    ex = bx;
+    ey = by;
+  };
 
   const side = (x: number, y: number): number =>
     (x < -margin ? 1 : x > right ? 2 : 0) | (y < -margin ? 4 : y > bottom ? 8 : 0);
@@ -153,14 +201,14 @@ function trace(
       const dy = by - ay;
       const lengthSq = dx * dx + dy * dy;
       if (lengthSq <= maxSq) {
-        coverage.stroke(ax, ay, bx, by);
+        emit(ax, ay, bx, by);
         return;
       }
       if (!deeper) {
         point((ua + ub) / 2, scratch);
-        const ex = (scratch[0] as number) - (ax + bx) / 2;
-        const ey = (scratch[1] as number) - (ay + by) / 2;
-        if (ex * ex + ey * ey <= lengthSq / 16) coverage.stroke(ax, ay, bx, by);
+        const offX = (scratch[0] as number) - (ax + bx) / 2;
+        const offY = (scratch[1] as number) - (ay + by) / 2;
+        if (offX * offX + offY * offY <= lengthSq / 16) emit(ax, ay, bx, by);
         return;
       }
     } else if (!deeper) {
@@ -189,6 +237,7 @@ function trace(
     ax = bx;
     ay = by;
   }
+  if (joining) coverage.stroke(sx, sy, ex, ey);
   coverage.flush(grid, options.style ?? 'fg', options.ramp ?? theme.ramp);
 }
 

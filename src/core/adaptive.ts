@@ -15,6 +15,7 @@ export interface AdaptiveOptions {
   refineAfter?: number;
   lowFpsRatio?: number;
   headroomRatio?: number;
+  minWorkShare?: number;
 }
 
 export class AdaptiveQuality {
@@ -27,6 +28,7 @@ export class AdaptiveQuality {
   private readonly baseRefineAfter: number;
   private readonly lowFpsRatio: number;
   private readonly headroomRatio: number;
+  private readonly minWorkShare: number;
 
   private refineAfter: number;
   private slowFor = 0;
@@ -41,6 +43,7 @@ export class AdaptiveQuality {
     this.baseRefineAfter = options.refineAfter ?? 5;
     this.lowFpsRatio = options.lowFpsRatio ?? 0.9;
     this.headroomRatio = options.headroomRatio ?? 0.35;
+    this.minWorkShare = options.minWorkShare ?? 0.3;
     this.refineAfter = this.baseRefineAfter;
   }
 
@@ -58,7 +61,7 @@ export class AdaptiveQuality {
     if (fps <= 0 || dt <= 0) return false;
     this.sinceRefine += dt;
     const budgetMs = 1000 / this.targetFps;
-    const slow = fps < this.targetFps * this.lowFpsRatio;
+    const slow = fps < this.targetFps * this.lowFpsRatio && workMs * fps >= 1000 * this.minWorkShare;
     const headroom = !slow && workMs < budgetMs * this.headroomRatio;
     this.slowFor = slow ? this.slowFor + dt : 0;
     this.headroomFor = headroom ? this.headroomFor + dt : 0;

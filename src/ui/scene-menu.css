@@ -84,6 +84,14 @@
   .scene-menu {
     top: 0.5rem;
     right: 0.5rem;
+    max-width: calc(100vw - 1rem);
     max-height: calc(100dvh - 1rem);
+  }
+}
+
+@media (pointer: coarse) {
+  .scene-menu button {
+    min-height: 2.75rem;
+    padding: 0.15rem 0.7rem;
   }
 }

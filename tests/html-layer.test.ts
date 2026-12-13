@@ -4,6 +4,7 @@ import indexHtml from '../index.html?raw';
 import {
   applyContent,
   BODY_MARKER,
+  faviconHref,
   HEAD_MARKER,
   renderContent,
   THEME_MARKER,
@@ -120,6 +121,16 @@ describe('plain-HTML content layer', () => {
     expect(page).toContain('<link rel="canonical" href="https://ramiar-ch.github.io/portfolio/" />');
     expect(page).toContain('<meta name="twitter:card" content="summary_large_image" />');
     expect(page.match(/<title>/g)).toHaveLength(1);
+  });
+
+  it('inlines a favicon in the theme colours, so no icon request can fail', () => {
+    const accent = themeVariables()['--accent'] ?? '';
+    const href = faviconHref(options.themeColor, accent);
+    expect(page).toContain(`<link rel="icon" href="${escapeHtml(href)}" />`);
+    const svg = decodeURIComponent(href.slice(href.indexOf(',') + 1));
+    expect(href.startsWith('data:image/svg+xml,')).toBe(true);
+    expect(svg).toContain(`fill="${options.themeColor}"`);
+    expect(svg).toContain(`stroke="${accent}"`);
   });
 
   it('follows the base path and site URL, so a custom domain is a config change', () => {

@@ -205,3 +205,17 @@
     bottom: 0.5rem;
   }
 }
+
+@media (pointer: coarse) {
+  .content-toggle,
+  .content-close {
+    min-height: 2.75rem;
+    padding: 0.15rem 0.7rem;
+  }
+
+  .content .links a,
+  .content .contact a {
+    display: inline-block;
+    padding: 0.55rem 0;
+  }
+}

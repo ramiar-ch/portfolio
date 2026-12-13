@@ -30,7 +30,7 @@ const TEXT_INPUT: Attributes = {
 };
 
 const RANGE_SYMBOL = { parametric: 's', polar: 'θ' } as const;
-const NARROW = '(max-width: 640px)';
+const NARROW = '(max-width: 640px), (max-height: 480px)';
 
 function decimalsOf(step: number): number {
   return Math.min(6, Math.max(0, Math.ceil(-Math.log10(step) - 1e-9)));

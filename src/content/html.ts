@@ -82,7 +82,14 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
   return `<main id="content" class="content">\n${sections.join('\n')}\n</main>`;
 }
 
-export function renderHead({ content, siteUrl, base, themeColor }: PageOptions): string {
+export function faviconHref(background: string, stroke: string): string {
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${background}"/>` +
+    `<path d="M4 16c4-12 8-12 12 0s8 12 12 0" fill="none" stroke="${stroke}" stroke-width="3" stroke-linecap="round"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+export function renderHead({ content, siteUrl, base, themeColor, themeVariables }: PageOptions): string {
   const { site } = content;
   const pageUrl = new URL(base, siteUrl).href;
   const image = new URL(site.image, pageUrl).href;
@@ -92,6 +99,7 @@ export function renderHead({ content, siteUrl, base, themeColor }: PageOptions):
     `<title>${text(site.title)}</title>`,
     meta('name', 'description', site.description),
     meta('name', 'theme-color', themeColor),
+    `<link rel="icon" href="${text(faviconHref(themeColor, themeVariables['--accent'] ?? themeColor))}" />`,
     `<link rel="canonical" href="${text(pageUrl)}" />`,
     meta('property', 'og:type', 'website'),
     meta('property', 'og:title', site.title),
