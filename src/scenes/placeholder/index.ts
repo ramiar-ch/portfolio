@@ -27,12 +27,12 @@ export function createPlaceholderScene(): Scene {
       const f = curve;
       const xHalf = grid.width < NARROW_COLUMNS ? Math.PI : 2 * Math.PI;
       const yHalf = (xHalf * grid.height * grid.cellAspect) / grid.width;
-      plotExplicit(grid, (x) => f.y(x, time), {
-        xMin: -xHalf,
-        xMax: xHalf,
-        yMin: -yHalf,
-        yMax: yHalf,
-      });
+      plotExplicit(
+        grid,
+        (x) => f.y(x, time),
+        { xMin: -xHalf, xMax: xHalf, yMin: -yHalf, yMax: yHalf },
+        { style: 'accent' },
+      );
       grid.text(2, 1, EXPRESSION.replace('-', '−'), 'grid');
     },
     dispose() {

@@ -10,7 +10,7 @@ function mix(from: string, to: string, amount: number): string {
 
 const background = '#F5EFE0';
 const foreground = '#2B2B2B';
-const accent: string | null = null;
+const accent: string | null = '#B03A2E';
 
 export const theme = {
   colors: {
