@@ -1,25 +1,27 @@
 import './style.css';
+import { banner } from 'virtual:banner';
+import { drawBanner, placeBanner, type CellRect } from './content/banner';
+import { writeupAnchor } from './content/html';
 import { AdaptiveQuality, baseColumns } from './core/adaptive';
 import { Grid } from './core/grid';
 import { Loop } from './core/loop';
 import { SceneRunner } from './core/runner';
-import { styleColor, theme } from './core/theme';
+import { theme, themeVariables } from './core/theme';
 import { CanvasRenderer } from './render/canvas-renderer';
 import type { GridLayout, Renderer } from './render/renderer';
 import { isGrapherScene } from './scenes/grapher';
 import { scenes } from './scenes/registry';
 import type { Scene } from './scenes/scene';
+import { mountSceneAnnouncer } from './ui/a11y';
+import { mountContentPanel } from './ui/content-panel';
 import { mountGrapherPanel, type GrapherPanel } from './ui/grapher-panel';
+import { attachKeyboard } from './ui/keyboard';
 import { attachPointer } from './ui/pointer';
+import { mountPlayOverlay, watchReducedMotion } from './ui/reduced-motion';
 import { mountSceneMenu } from './ui/scene-menu';
 
 function applyTheme(root: HTMLElement): void {
-  root.style.setProperty('--bg', theme.colors.background);
-  root.style.setProperty('--fg', theme.colors.foreground);
-  root.style.setProperty('--grid', theme.colors.grid);
-  root.style.setProperty('--accent', styleColor('accent'));
-  root.style.setProperty('--font-canvas', theme.fonts.canvas);
-  root.style.setProperty('--font-ui', theme.fonts.ui);
+  for (const [name, value] of Object.entries(themeVariables())) root.style.setProperty(name, value);
 }
 
 function boot(): void {
@@ -37,6 +39,8 @@ function boot(): void {
   let layout: GridLayout;
   let panel: GrapherPanel | undefined;
   let detachPointer: (() => void) | undefined;
+  let detachKeyboard: (() => void) | undefined;
+  const announcer = mountSceneAnnouncer(canvas, ui);
 
   const resize = (): void => {
     layout = renderer.resize(adaptive.columns(baseColumns(window.innerWidth)));
@@ -49,37 +53,67 @@ function boot(): void {
   const runner = new SceneRunner(scenes, (scene: Scene) => {
     panel?.dispose();
     detachPointer?.();
+    detachKeyboard?.();
     panel = undefined;
     detachPointer = undefined;
+    detachKeyboard = undefined;
     const grapher = isGrapherScene(scene);
     canvas.classList.toggle('pannable', grapher);
     canvas.classList.remove('dragging');
     if (grapher) {
       panel = mountGrapherPanel(ui, scene);
       detachPointer = attachPointer(canvas, scene, () => layout);
+      detachKeyboard = attachKeyboard(canvas, scene, () => layout);
     }
+    announcer.update(scene, grapher);
   });
   const items = scenes.map((create) => {
     const { id, title } = create();
-    return { id, title };
+    return { id, title, writeup: document.getElementById(writeupAnchor(id)) !== null };
   });
-  const refresh = (): void => menu.update(runner.index, runner.playing);
+  const refresh = (): void => {
+    menu.update(runner.index, runner.playing);
+    overlay.update(reducedMotion() && !runner.playing);
+  };
+  const show = (index: number): void => {
+    if (runner.select(index) && reducedMotion()) runner.still();
+    refresh();
+  };
   const menu = mountSceneMenu(ui, items, {
-    select: (index) => {
-      runner.select(index);
-      refresh();
-    },
+    select: show,
     toggle: () => {
       runner.toggle();
       refresh();
     },
-    restart: () => {
-      runner.restart();
-      refresh();
+    restart: () => show(runner.index),
+    writeup: (index) => {
+      const id = items[index]?.id;
+      if (id !== undefined) content?.open(writeupAnchor(id));
     },
   });
-  runner.select(0);
-  refresh();
+  const overlay = mountPlayOverlay(ui, () => {
+    runner.play();
+    refresh();
+  });
+  const reducedMotion = watchReducedMotion((reduced) => {
+    if (reduced) runner.pause();
+    else runner.play();
+    refresh();
+  });
+  show(0);
+
+  const toCells = (rect: DOMRect): CellRect => ({
+    left: rect.left / layout.cellWidth,
+    right: rect.right / layout.cellWidth,
+    top: (rect.top - layout.offsetY) / layout.cellHeight,
+    bottom: (rect.bottom - layout.offsetY) / layout.cellHeight,
+  });
+  const drawLandingBanner = (): void => {
+    if (runner.index !== 0) return;
+    const obstacles = [menu.bounds(), ...(panel ? [panel.bounds()] : [])].map(toCells);
+    const placement = placeBanner(banner, grid.width, grid.height, obstacles);
+    if (placement) drawBanner(grid, placement);
+  };
 
   const loop = new Loop(
     ({ dt, fps, workMs }) => {
@@ -89,6 +123,7 @@ function boot(): void {
       panel?.sync();
       grid.clear();
       runner.draw(grid);
+      drawLandingBanner();
       if (debug) {
         const text = `${fps.toFixed(0)} fps · ${workMs.toFixed(1)} ms · ${grid.width}×${grid.height}`;
         grid.text(2, grid.height - 1, text, 'grid');
@@ -108,16 +143,19 @@ function boot(): void {
   window.visualViewport?.addEventListener('resize', invalidate);
   document.fonts.load(`16px ${theme.fonts.canvas}`).then(invalidate, invalidate);
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) {
+  const layer = document.querySelector<HTMLElement>('#content');
+  const content = layer ? mountContentPanel(ui, layer, [canvas, ui], () => schedule()) : undefined;
+
+  const schedule = (): void => {
+    if (document.hidden || content?.isOpen) {
       loop.stop();
     } else {
       adaptive.reset();
       loop.start();
     }
-  });
-
-  if (!document.hidden) loop.start();
+  };
+  document.addEventListener('visibilitychange', schedule);
+  schedule();
 }
 
 boot();

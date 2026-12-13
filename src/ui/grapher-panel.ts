@@ -69,6 +69,7 @@ interface SliderRow {
 
 export interface GrapherPanel {
   sync(): void;
+  bounds(): DOMRect;
   dispose(): void;
 }
 
@@ -292,6 +293,9 @@ export function mountGrapherPanel(host: HTMLElement, scene: GrapherScene): Graph
         const row = sliderRows.get(slider.name);
         if (row && slider.animate) updateSlider(slider, row);
       }
+    },
+    bounds() {
+      return panel.getBoundingClientRect();
     },
     dispose() {
       panel.remove();

@@ -37,3 +37,14 @@ export function styleColor(style: Style): string {
   if (style === 'accent') return theme.colors.accent ?? theme.colors.foreground;
   return theme.colors.foreground;
 }
+
+export function themeVariables(): Record<string, string> {
+  return {
+    '--bg': theme.colors.background,
+    '--fg': theme.colors.foreground,
+    '--grid': theme.colors.grid,
+    '--accent': styleColor('accent'),
+    '--font-canvas': theme.fonts.canvas,
+    '--font-ui': theme.fonts.ui,
+  };
+}

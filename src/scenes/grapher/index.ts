@@ -45,6 +45,10 @@ export function createGrapherScene(preset?: Preset): GrapherScene {
   return {
     id: preset?.id ?? GRAPHER_ID,
     title: preset?.title ?? 'Grapher',
+    description:
+      preset?.description ??
+      'An interactive grapher. Type explicit, parametric or polar equations into the expression list and they are plotted in text characters, with a slider for each parameter.',
+    stillTime: preset?.still ?? 0,
     state,
     init() {
       if (state.expressions.length > 0) return;

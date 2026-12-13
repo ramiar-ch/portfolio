@@ -6,16 +6,19 @@ import './scene-menu.css';
 export interface SceneMenuItem {
   id: string;
   title: string;
+  writeup: boolean;
 }
 
 export interface SceneMenuHandlers {
   select(index: number): void;
   toggle(): void;
   restart(): void;
+  writeup(index: number): void;
 }
 
 export interface SceneMenu {
   update(current: number, playing: boolean): void;
+  bounds(): DOMRect;
   dispose(): void;
 }
 
@@ -42,7 +45,10 @@ export function mountSceneMenu(
   const restart = button('scene-menu-button', 'restart');
   const bar = document.createElement('div');
   bar.className = 'scene-menu-bar';
-  bar.append(toggle, playPause, restart);
+  const writeup = button('scene-menu-button', 'write-up');
+  writeup.hidden = true;
+  let shown = -1;
+  bar.append(toggle, playPause, restart, writeup);
 
   const list = document.createElement('ul');
   list.id = 'scene-menu-list';
@@ -72,6 +78,7 @@ export function mountSceneMenu(
   });
   playPause.addEventListener('click', () => handlers.toggle());
   restart.addEventListener('click', () => handlers.restart());
+  writeup.addEventListener('click', () => handlers.writeup(shown));
   nav.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape' || list.hidden) return;
     setOpen(false);
@@ -89,6 +96,11 @@ export function mountSceneMenu(
         else entry.removeAttribute('aria-current');
       });
       playPause.textContent = playing ? 'pause' : 'play';
+      shown = current;
+      writeup.hidden = items[current]?.writeup !== true;
+    },
+    bounds() {
+      return bar.getBoundingClientRect();
     },
     dispose() {
       nav.remove();

@@ -15,3 +15,8 @@
 - `npm run dev`: local dev server (site is served under `/portfolio/`).
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`: all four must pass before a PR; CI runs the same.
 - `npm run preview`: serve the production build. Add `?debug` to the URL for the FPS and grid-size readout.
+
+# Content
+- All copy lives in `content/content.ts` and `content/writeups/<scene-id>.md`. The plugin in `vite.config.ts` renders it into `index.html` at the `<!--content:head-->` and `<!--content:body-->` markers and builds the name banner with figlet (`virtual:banner`).
+- `node.d.ts` declares the few Node functions `vite.config.ts` uses; `@types/node` is not installed.
+- To check reduced motion: Chrome DevTools → Rendering → "Emulate CSS prefers-reduced-motion".

@@ -50,6 +50,19 @@ export class SceneRunner {
     return this.playing;
   }
 
+  still(step = 1 / 30): void {
+    const scene = this.current;
+    if (!scene) return;
+    const remaining = (scene.stillTime ?? 0) - this.time;
+    const count = remaining > 0 && step > 0 ? Math.ceil(remaining / step) : 0;
+    const dt = count > 0 ? remaining / count : 0;
+    for (let i = 0; i < count; i++) {
+      this.time += dt;
+      scene.update(this.time, dt);
+    }
+    this.playing = false;
+  }
+
   advance(dt: number): void {
     if (!this.current || !this.playing || !(dt >= 0)) return;
     this.time += dt;
