@@ -126,7 +126,7 @@ function boot(): void {
       drawLandingBanner();
       if (debug) {
         const text = `${fps.toFixed(0)} fps · ${workMs.toFixed(1)} ms · ${grid.width}×${grid.height}`;
-        grid.text(2, grid.height - 1, text, 'grid');
+        grid.text(Math.max(0, Math.floor((grid.width - text.length) / 2)), grid.height - 1, text, 'grid');
       }
       renderer.draw(grid);
     },

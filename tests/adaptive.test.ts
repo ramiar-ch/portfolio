@@ -98,6 +98,25 @@ describe('AdaptiveQuality', () => {
     expect(run(adaptive, 3, 20, 45)).toBe(1);
   });
 
+  it('keeps full quality when the browser caps the frame rate and the work is light', () => {
+    const adaptive = new AdaptiveQuality({ targetFps: 60 });
+    expect(run(adaptive, 60, 30, 2)).toBe(0);
+    expect(adaptive.columns(220)).toBe(220);
+  });
+
+  it('still coarsens under a capped frame rate when the work fills the frame', () => {
+    const adaptive = new AdaptiveQuality({ targetFps: 60 });
+    expect(run(adaptive, 3, 30, 28)).toBe(1);
+  });
+
+  it('refines under a capped frame rate once the work is light again', () => {
+    const adaptive = new AdaptiveQuality({ targetFps: 60 });
+    run(adaptive, 3, 40, 25);
+    expect(adaptive.level).toBe(1);
+    expect(run(adaptive, 6, 30, 2)).toBe(1);
+    expect(adaptive.level).toBe(0);
+  });
+
   it('ignores frames with no measurement yet', () => {
     const adaptive = new AdaptiveQuality({ targetFps: 60 });
     expect(run(adaptive, 10, 0, 0)).toBe(0);
