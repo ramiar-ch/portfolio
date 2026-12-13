@@ -10,3 +10,8 @@
 - Never delete, skip or weaken a test to make CI pass. If a test fails, fix the code or ask.
 - Work on a branch named phase-N and open one pull request per phase.
 - If anything in SPEC.md is ambiguous or contradictory, stop and ask instead of guessing.
+
+# Commands
+- `npm run dev`: local dev server (site is served under `/portfolio/`).
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`: all four must pass before a PR; CI runs the same.
+- `npm run preview`: serve the production build. Add `?debug` to the URL for the FPS and grid-size readout.
