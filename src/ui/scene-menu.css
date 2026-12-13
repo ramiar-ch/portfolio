@@ -33,7 +33,13 @@
 
 .scene-menu-bar {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.3rem;
+}
+
+.scene-menu-bar [hidden] {
+  display: none;
 }
 
 .scene-menu .scene-menu-toggle {

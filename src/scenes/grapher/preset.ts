@@ -26,6 +26,8 @@ export interface PresetSequence {
 export interface Preset {
   readonly id: string;
   readonly title: string;
+  readonly description?: string;
+  readonly still?: number;
   readonly expressions: readonly PresetExpression[];
   readonly sliders?: readonly PresetSlider[];
   readonly view?: View;

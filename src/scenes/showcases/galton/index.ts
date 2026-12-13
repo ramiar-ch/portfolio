@@ -18,6 +18,9 @@ export function createGaltonScene(): Scene {
   return {
     id: 'galton',
     title: 'Galton board',
+    description:
+      'Balls fall through twelve rows of pegs, going left or right at random, and pile up in bins. The pile grows into a bell-shaped histogram, and a normal curve is drawn over it after 200 balls.',
+    stillTime: 24,
     init() {
       model = new Galton(OPTIONS);
     },

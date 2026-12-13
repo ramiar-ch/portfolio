@@ -37,6 +37,9 @@ export function createLorenzScene(): Scene {
   return {
     id: 'lorenz',
     title: 'Lorenz attractor',
+    description:
+      'A trajectory of the Lorenz system, a butterfly-shaped tangle of two lobes that never repeats, slowly rotating. Denser characters mark where the trajectory passes most often.',
+    stillTime: 0,
     init() {
       for (let i = 0; i < TRANSIENT; i++) state = rk4Step(state, STEP);
       for (let i = 0; i < POINTS; i++) step();

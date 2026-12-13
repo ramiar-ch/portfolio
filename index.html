@@ -3,16 +3,24 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>portfolio</title>
+    <!--content:head-->
     <style>
+      :root {
+        /*theme:variables*/
+      }
       html {
-        background: __THEME_BACKGROUND__;
+        background: var(--bg);
+        color: var(--fg);
       }
     </style>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
   </head>
   <body>
     <canvas id="stage"></canvas>
     <div id="ui"></div>
+    <!--content:body-->
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

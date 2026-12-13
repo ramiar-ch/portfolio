@@ -18,6 +18,9 @@ const counts = Array.from({ length: TAYLOR_TERMS }, (_, i) => i + 1);
 export const taylorSinPreset: Preset = {
   id: 'taylor-sin',
   title: 'Taylor series of sin x',
+  description:
+    'The sine curve with its Taylor polynomials drawn over it one term at a time. Each added term makes the polynomial follow the curve further from the origin.',
+  still: 5,
   expressions: [{ source: 'y = sin(x)' }],
   sequence: {
     sources: counts.map(taylorSin),
