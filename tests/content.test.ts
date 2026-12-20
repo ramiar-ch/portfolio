@@ -7,12 +7,24 @@ describe('content.ts', () => {
     expect(validateContent(content)).toEqual([]);
   });
 
-  it('has the draft bio, three placeholder projects and the contact links', () => {
+  it('has the draft bio, ASCII Grapher as the first project and the contact links', () => {
     expect(content.name).toBe('Ramiar Chowdhury');
     expect(content.bio.length).toBeGreaterThanOrEqual(2);
     expect(content.bio.length).toBeLessThanOrEqual(3);
-    expect(content.projects).toHaveLength(3);
-    for (const project of content.projects) expect(project.title).toMatch(/placeholder/i);
+    expect(content.projects[0]).toMatchObject({
+      id: 'ascii-grapher',
+      title: 'ASCII Grapher',
+      repoUrl: 'https://github.com/ramiar-ch/ascii-grapher',
+      liveUrl: 'https://ramiar-ch.github.io/ascii-grapher/',
+      demo: {
+        type: 'iframe',
+        src: 'https://ramiar-ch.github.io/ascii-grapher/?embed=1',
+        previewAscii: expect.stringMatching(/^[\x20-\x7e]+\n[\x20-\x7e\n]+$/),
+      },
+    });
+    const ids = content.projects.map(({ id }) => id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(id).not.toMatch(/\s/);
     expect(content.experience.length).toBeGreaterThan(0);
     for (const entry of content.experience) expect(entry.role).toMatch(/placeholder/i);
     expect(content.contact.github).toBe('https://github.com/ramiar-ch');
@@ -34,12 +46,20 @@ describe('validateContent', () => {
 
   it('reports problems inside lists by index', () => {
     const broken = copy();
-    (broken.projects as Record<string, unknown>[])[1]!.year = '2026';
-    (broken.projects as Record<string, unknown>[])[2]!.tags = 'maths';
+    const first = content.projects[0]!;
+    broken.projects = [
+      first,
+      { ...first, description: 'One. Two! Three?', repoUrl: 'not a URL' },
+      { ...first, tags: 'maths', demo: { type: 'video', src: 'javascript:alert(1)', previewAscii: '' } },
+    ];
     (broken.experience as Record<string, unknown>[])[0]!.dates = 7;
     expect(validateContent(broken)).toEqual([
-      'projects[1].year must be a four-digit year',
+      'projects[1].description must be at most two sentences',
+      'projects[1].repoUrl must be an HTTP or HTTPS URL',
       'projects[2].tags must be a list',
+      'projects[2].demo.type must be iframe',
+      'projects[2].demo.src must be an HTTP or HTTPS URL',
+      'projects[2].demo.previewAscii must be a non-empty string',
       'experience[0].dates must be a non-empty string',
     ]);
   });

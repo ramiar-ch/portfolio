@@ -1,4 +1,5 @@
 import type { Content } from '../src/content/schema';
+import { projects } from './projects.ts';
 
 export const animations = {
   travellingWave: {
@@ -51,29 +52,7 @@ export const content: Content = {
     'I use text characters to animate mathematical ideas, from a travelling wave to a Galton board.',
   ],
 
-  projects: [
-    {
-      title: 'Project One (placeholder)',
-      summary: 'Placeholder summary. A real project will replace this entry.',
-      tags: ['placeholder'],
-      links: [{ label: 'Link (placeholder)', href: 'https://example.com/project-one' }],
-      year: 2026,
-    },
-    {
-      title: 'Project Two (placeholder)',
-      summary: 'Placeholder summary. A real project will replace this entry.',
-      tags: ['placeholder'],
-      links: [{ label: 'Link (placeholder)', href: 'https://example.com/project-two' }],
-      year: 2026,
-    },
-    {
-      title: 'Project Three (placeholder)',
-      summary: 'Placeholder summary. A real project will replace this entry.',
-      tags: ['placeholder'],
-      links: [{ label: 'Link (placeholder)', href: 'https://example.com/project-three' }],
-      year: 2026,
-    },
-  ],
+  projects,
 
   experience: [
     {

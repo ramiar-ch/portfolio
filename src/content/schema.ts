@@ -4,11 +4,17 @@ export interface Link {
 }
 
 export interface Project {
+  id: string;
   title: string;
-  summary: string;
+  description: string;
   tags: string[];
-  links: Link[];
-  year: number;
+  repoUrl: string;
+  liveUrl: string;
+  demo?: {
+    type: 'iframe';
+    src: string;
+    previewAscii: string;
+  };
 }
 
 export interface Experience {
@@ -48,9 +54,24 @@ const text: Check = (value, path, problems) => {
   if (typeof value !== 'string' || value.trim() === '') problems.push(`${path} must be a non-empty string`);
 };
 
-const year: Check = (value, path, problems) => {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1900 || value > 2200) {
-    problems.push(`${path} must be a four-digit year`);
+export function isWebUrl(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === 'https:' || protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
+const webUrl: Check = (value, path, problems) => {
+  if (!isWebUrl(value)) problems.push(`${path} must be an HTTP or HTTPS URL`);
+};
+
+const description: Check = (value, path, problems) => {
+  text(value, path, problems);
+  if (typeof value === 'string' && value.trim().split(/(?<=[.!?])\s+/).length > 2) {
+    problems.push(`${path} must be at most two sentences`);
   }
 };
 
@@ -79,14 +100,32 @@ function record(fields: Record<string, Check>): Check {
   };
 }
 
-const link = record({ label: text, href: text });
+const demo = record({
+  type: (value, path, problems) => {
+    if (value !== 'iframe') problems.push(`${path} must be iframe`);
+  },
+  src: webUrl,
+  previewAscii: text,
+});
+
+const project = record({
+  id: text,
+  title: text,
+  description,
+  tags: list(text),
+  repoUrl: webUrl,
+  liveUrl: webUrl,
+  demo: (value, path, problems) => {
+    if (value !== undefined) demo(value, path, problems);
+  },
+});
 
 const schema = record({
   site: record({ title: text, description: text, image: text, imageAlt: text }),
   name: text,
   tagline: text,
   bio: list(text, 1),
-  projects: list(record({ title: text, summary: text, tags: list(text), links: list(link), year })),
+  projects: list(project),
   experience: list(record({ role: text, organisation: text, dates: text, summary: text })),
   contact: record({ email: text, github: text, linkedin: text, cv: text }),
 });

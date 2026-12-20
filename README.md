@@ -10,6 +10,10 @@ through the animations every 12 seconds. Pause freezes both motion and
 rotation; Next keeps the current play/pause state. With reduced motion,
 each scene starts on a still frame until you choose Play.
 
+Projects shows a static ASCII preview until you choose **Run demo**.
+Only one demo runs at a time. Scrolling the card out of view pauses it,
+and **Close demo** removes the iframe and restores the preview.
+
 Live site: <https://ramiar-ch.github.io/portfolio/>
 
 `SPEC.md` is the build spec and the source of truth for every decision.
@@ -24,6 +28,8 @@ npm run dev
 ```
 
 The dev server prints its URL; the site is served under `/portfolio/`.
+Use `http://localhost` with the printed port for the live demo. The hosted
+grapher accepts parent messages from `localhost` but not `127.0.0.1`.
 
 | Command | What it does |
 | --- | --- |
@@ -50,7 +56,7 @@ All copy lives in `content/`. Nothing in `src/` needs to change.
 | --- | --- |
 | Name, tagline, bio | `content/content.ts` |
 | Animation titles and captions (up to two sentences) | `animations` in `content/content.ts` |
-| Projects | the `projects` array in `content/content.ts` |
+| Projects | the `projects` array in `content/projects.ts` |
 | Experience | the `experience` array in `content/content.ts` |
 | Email, GitHub, LinkedIn | `contact` in `content/content.ts` |
 | Page title, description, link preview | `site` in `content/content.ts` |
@@ -69,6 +75,19 @@ At build time the content plugin in `vite.config.ts` renders `content.ts` and
 the write-ups into real HTML inside `index.html`, so search engines and link
 previews can read the page without running any script. It also builds the name
 banner with figlet.
+
+## Adding a project
+
+Append a record to `content/projects.ts` with a unique `id`, `title`,
+`description` (at most two sentences), `tags`, `repoUrl` and `liveUrl`.
+Omit `demo` to show "Demo coming soon" alongside both links.
+
+For a live demo, add `demo: { type: 'iframe', src, previewAscii }`. Use the
+embed URL for `src` and a multiline text drawing for `previewAscii`. The
+portfolio adds the current theme to the URL and sends `grapher:theme`
+when the frame posts `grapher:ready`. Demos must use this message protocol,
+including `grapher:pause` and `grapher:resume`. If the frame doesn't signal
+readiness within eight seconds, the card offers a direct link to `liveUrl`.
 
 ## Adding or removing a scene
 
@@ -172,6 +191,7 @@ Content is turned into HTML at build time:
 ```
 +-----------------------+     +----------------+     +---------------------+
 | content/content.ts    |     | vite.config.ts |     | index.html          |
+| content/projects.ts   |     |                |     |                     |
 | content/writeups/*.md | --> | content plugin | --> | semantic HTML layer |
 +-----------------------+     +----------------+     +---------------------+
 ```
@@ -185,9 +205,9 @@ Where things live:
 | `src/render/` | Renderer interface and the canvas implementation |
 | `src/math/` | Lexer, parser, compiler, plotting, view and camera |
 | `src/scenes/` | Registry, preset engine, presets, showcases |
-| `src/ui/` | About layout, captions, playback controls and reduced motion |
+| `src/ui/` | About layout, animation controls, reduced motion and project demos |
 | `src/content/` | Content schema, Markdown and HTML rendering, banner layout |
-| `content/` | All copy: `content.ts` and the write-ups |
+| `content/` | All copy: `content.ts`, `projects.ts` and the write-ups |
 | `tests/` | Vitest suites |
 
 Rules the code keeps to:
@@ -205,4 +225,5 @@ Rules the code keeps to:
 ## Moving to a custom domain
 
 In `vite.config.ts`, change `base` from `'/portfolio/'` to `'/'` and `siteUrl`
-to the new origin. Nothing else refers to the path.
+to the new origin. Add that origin to the grapher's allowed parents before
+switching so the demo can send its ready message.
