@@ -4,7 +4,7 @@ import figlet from 'figlet';
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
 import { content } from './content/content.ts';
-import type { BannerArt } from './src/content/banner.ts';
+import { stackWords, type BannerArt } from './src/content/banner.ts';
 import { applyContent, type Writeup } from './src/content/html.ts';
 import { theme, themeVariables } from './src/core/theme.ts';
 
@@ -24,7 +24,7 @@ function loadWriteups(): Writeup[] {
 function bannerArt(): BannerArt {
   const render = (text: string): string[] => figlet.textSync(text, { font: theme.fonts.banner }).split('\n');
   const words = content.name.split(/\s+/).filter((word) => word !== '');
-  return { name: content.name, variants: [render(words.join(' ')), words.flatMap(render)] };
+  return { name: content.name, variants: [render(words.join(' ')), stackWords(words.map(render))] };
 }
 
 function contentPlugin(): Plugin {

@@ -39,6 +39,45 @@ function section(id: string, title: string, body: string): string {
   return `<section id="${id}" aria-labelledby="${id}-heading" tabindex="-1">\n<h2 id="${id}-heading">${text(title)}</h2>\n${body}\n</section>`;
 }
 
+function about({ name, tagline, bio }: Content): string {
+  return `<section id="about" aria-labelledby="about-heading" tabindex="-1">
+  <header class="masthead">
+    <div class="signature">
+      <svg aria-hidden="true" viewBox="0 0 44 30" width="44" height="30" fill="none" stroke="currentColor">
+        <path d="M1 15h42M22 1v28" opacity=".45"/>
+        <path d="M2 15C9 -1 15 -1 22 15S35 31 42 15" stroke="var(--accent)" stroke-width="2.2"/>
+      </svg>
+      <h1>${text(name)}</h1>
+    </div>
+    <nav aria-label="Main">
+      <a href="#about">About</a>
+      <a href="#projects">Projects</a>
+    </nav>
+  </header>
+  <div class="intro">
+    <h2 id="about-heading">About</h2>
+    <p class="tagline" hidden>${text(tagline)}</p>
+    <div class="name-banner" aria-hidden="true"></div>
+    <div class="bio">${bio.map((paragraph) => `<p>${text(paragraph)}</p>`).join(' ')}</div>
+  </div>
+  <figure class="animation" hidden>
+    <div class="plot"><canvas id="stage" aria-hidden="true"></canvas></div>
+    <figcaption>
+      <div class="caption">
+        <span class="figure-number"></span>
+        <strong class="scene-title"></strong>
+        <p><span class="scene-description"></span> <a class="scene-writeup" hidden>Full write-up</a></p>
+      </div>
+      <div class="controls">
+        <button type="button" class="playback"></button>
+        <button type="button" class="next" aria-label="Next animation">Next</button>
+      </div>
+      <span role="status" class="visually-hidden"></span>
+    </figcaption>
+  </figure>
+</section>`;
+}
+
 export function renderContent(content: Content, writeups: readonly Writeup[]): string {
   const { contact } = content;
   const projects = content.projects.map(
@@ -68,8 +107,7 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
   );
 
   const sections = [
-    `<header>\n<h1>${text(content.name)}</h1>\n<p class="tagline">${text(content.tagline)}</p>\n</header>`,
-    section('about', 'About', content.bio.map((paragraph) => `<p>${text(paragraph)}</p>`).join('\n')),
+    about(content),
     section('projects', 'Projects', projects.join('\n')),
     section('experience', 'Experience', experience.join('\n')),
     section(

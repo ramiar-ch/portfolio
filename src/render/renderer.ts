@@ -10,7 +10,7 @@ export interface GridLayout {
 }
 
 export interface Renderer {
-  resize(cols: number): GridLayout;
+  resize(cols: number, minRows?: number): GridLayout;
   draw(grid: Grid): void;
 }
 
@@ -20,8 +20,10 @@ export function layoutGrid(
   cols: number,
   glyphAdvance: number,
   lineHeight: number,
+  minRows = 0,
 ): GridLayout {
-  const columns = Math.max(1, Math.round(cols));
+  const maxCellHeight = minRows > 0 ? Math.max(1, Math.floor(viewHeight / minRows)) : Infinity;
+  const columns = Math.max(1, Math.round(cols), Math.ceil((viewWidth * lineHeight) / (maxCellHeight * glyphAdvance)));
   const cellWidth = viewWidth / columns;
   const fontSize = cellWidth / glyphAdvance;
   const cellHeight = Math.max(1, Math.round(fontSize * lineHeight));

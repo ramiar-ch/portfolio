@@ -1,0 +1,285 @@
+#about {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+.masthead,
+.animation figcaption {
+  width: var(--measure);
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.masthead {
+  padding-block: clamp(0.75rem, 2.5vh, 2rem);
+}
+
+.signature,
+.masthead nav,
+.controls {
+  display: flex;
+  align-items: center;
+}
+
+.signature {
+  gap: 0.75rem;
+}
+
+.signature svg {
+  flex: none;
+  overflow: visible;
+}
+
+.signature h1 {
+  margin: 0;
+  font: 600 1.25rem/1.1 var(--font-ui);
+  letter-spacing: -0.03em;
+}
+
+.masthead nav {
+  gap: clamp(1.4rem, 3vw, 3rem);
+  font: 0.9375rem/1.5 var(--font-canvas);
+}
+
+.masthead a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  text-decoration: none;
+}
+
+.masthead a[href='#about'] {
+  text-decoration: underline 2px var(--accent);
+  text-underline-offset: 0.4em;
+}
+
+.masthead a[href='#projects']::after {
+  content: '\2193' / '';
+  margin-left: 0.5em;
+  color: var(--accent);
+}
+
+.intro {
+  width: var(--measure);
+  margin: clamp(1.5rem, 5vh, 5rem) auto 0;
+  text-align: center;
+}
+
+.name-banner {
+  display: grid;
+  justify-items: center;
+  overflow: hidden;
+}
+
+.name-banner pre {
+  margin: 0;
+  text-align: left;
+  font: 400 min(var(--banner-size), 2.4vh)/1 var(--font-canvas);
+}
+
+.bio {
+  max-width: 54ch;
+  margin: clamp(1.25rem, 3vh, 2.5rem) auto 0;
+  font-size: clamp(1.125rem, 1.55vw, 1.5rem);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+
+.animation:not([hidden]) {
+  display: grid;
+  grid-template-rows: minmax(10rem, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+}
+
+.plot {
+  position: relative;
+  z-index: -1;
+}
+
+/* The plot fades to solid paper before it reaches the text. */
+#stage {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: calc(100% + 2.5rem);
+  mask-image: linear-gradient(transparent 3rem, black 30%, black 87%, transparent);
+}
+
+#stage.debug {
+  mask-image: linear-gradient(transparent 2.5rem, black 30%);
+}
+
+.animation figcaption {
+  border-top: 1px solid var(--grid);
+  padding-block: clamp(1.25rem, 3.5vh, 3rem);
+  gap: 2rem;
+}
+
+.caption {
+  max-width: 43rem;
+  line-height: 1.4;
+}
+
+.figure-number {
+  margin-right: 0.75rem;
+  color: var(--accent);
+  font: 0.875rem/1.5 var(--font-canvas);
+}
+
+.scene-title {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.caption p {
+  margin-top: 0.4rem;
+  min-height: 2.8em;
+  font-size: 1rem;
+  text-wrap: pretty;
+}
+
+.scene-writeup {
+  white-space: nowrap;
+}
+
+.controls {
+  gap: 0.625rem;
+}
+
+.controls button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 6.25rem;
+  min-height: 2.75rem;
+  border: 1px solid currentColor;
+  border-radius: 0;
+  color: inherit;
+  background: var(--bg);
+  font: 0.875rem/1 var(--font-canvas);
+  cursor: pointer;
+}
+
+.controls button:hover {
+  color: var(--bg);
+  border-color: var(--fg);
+  background: var(--fg);
+}
+
+.playback::before {
+  content: '';
+  height: 0.875rem;
+  width: 0.25rem;
+  border-inline: 3px solid;
+}
+
+.playback.paused::before {
+  height: 0;
+  width: 0;
+  border: 0.4375rem solid transparent;
+  border-right: 0;
+  border-left: 0.625rem solid;
+}
+
+.next::after {
+  content: '\2192' / '';
+  font-size: 1.125rem;
+}
+
+@media (max-width: 48rem) {
+  .animation figcaption {
+    flex-direction: column;
+    align-items: start;
+    gap: 0.875rem;
+  }
+
+  .intro {
+    margin-top: clamp(0.75rem, 3vh, 2rem);
+  }
+
+  .caption p {
+    min-height: 4.2em;
+    font-size: 0.9375rem;
+  }
+}
+
+@media (max-width: 35rem) {
+  .signature h1 {
+    font-size: 1rem;
+  }
+
+  .signature svg {
+    width: 2rem;
+  }
+
+  .signature {
+    gap: 0.5rem;
+  }
+
+  .masthead nav {
+    gap: 1rem;
+    font-size: 0.8125rem;
+  }
+
+  .bio {
+    font-size: 1.0625rem;
+    line-height: 1.42;
+  }
+
+  .scene-title {
+    font-size: 1.0625rem;
+  }
+
+  .animation figcaption {
+    padding-block: 1rem;
+  }
+}
+
+@media (max-width: 23rem) {
+  .signature svg {
+    display: none;
+  }
+
+  .caption p {
+    min-height: 5.6em;
+  }
+}
+
+@media (max-height: 47.5rem) {
+  .masthead {
+    padding-block: 0.5rem;
+  }
+
+  .intro {
+    margin-top: 0.625rem;
+  }
+
+  .bio {
+    margin-top: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .animation figcaption {
+    padding-block: 0.75rem;
+  }
+}
+
+@media (max-height: 47.5rem) and (max-width: 35rem) {
+  .name-banner pre {
+    font-size: min(var(--banner-size), max(8px, 1.35vh));
+  }
+
+  .bio {
+    font-size: 1rem;
+  }
+}

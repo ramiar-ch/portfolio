@@ -31,7 +31,7 @@ export class CanvasRenderer implements Renderer {
     this.atlasCtx = context(this.atlas);
   }
 
-  resize(cols: number): GridLayout {
+  resize(cols: number, minRows?: number): GridLayout {
     const width = Math.max(1, this.canvas.clientWidth);
     const height = Math.max(1, this.canvas.clientHeight);
     this.dpr = window.devicePixelRatio || 1;
@@ -40,7 +40,7 @@ export class CanvasRenderer implements Renderer {
 
     this.ctx.font = `${MEASURE_SIZE}px ${theme.fonts.canvas}`;
     const advance = this.ctx.measureText('M').width / MEASURE_SIZE || 0.6;
-    this.layout = layoutGrid(width, height, cols, advance, theme.lineHeight);
+    this.layout = layoutGrid(width, height, cols, advance, theme.lineHeight, minRows);
 
     this.spriteWidth = Math.ceil(this.layout.cellWidth * this.dpr);
     this.spriteHeight = Math.ceil(this.layout.cellHeight * this.dpr);

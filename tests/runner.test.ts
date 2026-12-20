@@ -77,4 +77,42 @@ describe('SceneRunner', () => {
     expect(runner.scene?.id).toBe('a');
     expect(log).toEqual(['a:init']);
   });
+
+  it('rotates after twelve playing seconds, resetting on Next and wrapping in order', () => {
+    const log: string[] = [];
+    const runner = new SceneRunner([fake('a', log), fake('b', log)], () => {}, 12);
+    runner.select(0);
+    runner.advance(11);
+    runner.pause();
+    runner.advance(60);
+    expect(runner.scene?.id).toBe('a');
+    runner.play();
+    runner.advance(1);
+    expect(runner.scene?.id).toBe('b');
+    runner.advance(10);
+    runner.next();
+    runner.advance(2);
+    expect(runner.scene?.id).toBe('a');
+    runner.advance(10);
+    runner.advance(12);
+    expect(runner.scene?.id).toBe('a');
+    expect(log.filter((entry) => entry.endsWith(':dispose'))).toEqual(['a:dispose', 'b:dispose', 'a:dispose', 'b:dispose']);
+  });
+
+  it('keeps Next paused and gives a late still frame a full turn on explicit play', () => {
+    const log: string[] = [];
+    const late = () => ({ ...fake('b', log)(), stillTime: 24 });
+    const runner = new SceneRunner([fake('a', log), late], () => {}, 12);
+    runner.select(0);
+    runner.still();
+    runner.next();
+    expect(runner.scene?.id).toBe('b');
+    expect(runner.playing).toBe(false);
+    expect(runner.time).toBeCloseTo(24);
+    runner.play();
+    runner.advance(11);
+    expect(runner.scene?.id).toBe('b');
+    runner.advance(1);
+    expect(runner.scene?.id).toBe('a');
+  });
 });

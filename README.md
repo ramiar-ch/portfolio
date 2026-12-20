@@ -5,6 +5,11 @@ presets and three simulations (Fourier epicycles, the Lorenz attractor and a
 Galton board). The interactive [ASCII Grapher](https://github.com/ramiar-ch/ascii-grapher)
 is a separate project.
 
+About opens with a centred figlet banner and bio. The background rotates
+through the animations every 12 seconds. Pause freezes both motion and
+rotation; Next keeps the current play/pause state. With reduced motion,
+each scene starts on a still frame until you choose Play.
+
 Live site: <https://ramiar-ch.github.io/portfolio/>
 
 `SPEC.md` is the build spec and the source of truth for every decision.
@@ -44,6 +49,7 @@ All copy lives in `content/`. Nothing in `src/` needs to change.
 | To change | Edit |
 | --- | --- |
 | Name, tagline, bio | `content/content.ts` |
+| Animation titles and captions (up to two sentences) | `animations` in `content/content.ts` |
 | Projects | the `projects` array in `content/content.ts` |
 | Experience | the `experience` array in `content/content.ts` |
 | Email, GitHub, LinkedIn | `contact` in `content/content.ts` |
@@ -66,8 +72,8 @@ banner with figlet.
 
 ## Adding or removing a scene
 
-`src/scenes/registry.ts` is the single list of scenes. The menu, the write-up
-buttons and the screen-reader descriptions all follow from it.
+`src/scenes/registry.ts` sets the rotation order. Each scene supplies the
+title and short description for its caption.
 
 **Remove a scene:** delete its line (and its import) from `registry.ts`, then
 delete its file or folder. Delete `content/writeups/<scene-id>.md` too if it
@@ -79,7 +85,7 @@ optionally a `sequence` of expressions revealed over time). Then add one line
 to `registry.ts`:
 
 ```ts
-presetScene(myPreset),
+presetAnimation(myPreset),
 ```
 
 `travelling-wave.ts` is the smallest example; `taylor-sin.ts` shows a
@@ -93,6 +99,7 @@ export interface Scene {
   readonly id: string;
   readonly title: string;
   readonly description?: string;
+  readonly duration?: number;
   readonly stillTime?: number;
   init(): void;
   update(t: number, dt: number): void;
@@ -108,10 +115,11 @@ createMyScene,
 ```
 
 A scene only ever writes characters into the `Grid` it is given; it never
-touches the canvas or the DOM. `description` is read out to screen readers.
+touches the canvas or the DOM. Set `duration` to fit a longer simulation
+into one 12-second turn. Preset sequences use their full period automatically.
 `stillTime` is the moment, in seconds, shown as the static frame when the
 visitor prefers reduced motion. To give the scene a write-up, add
-`content/writeups/<id>.md` with the same `id`; the write-up button appears on
+`content/writeups/<id>.md` with the same `id`; the write-up link appears on
 its own.
 
 ## Architecture
@@ -177,7 +185,7 @@ Where things live:
 | `src/render/` | Renderer interface and the canvas implementation |
 | `src/math/` | Lexer, parser, compiler, plotting, view and camera |
 | `src/scenes/` | Registry, preset engine, presets, showcases |
-| `src/ui/` | Scene menu, content panel, accessibility and reduced motion |
+| `src/ui/` | About layout, captions, playback controls and reduced motion |
 | `src/content/` | Content schema, Markdown and HTML rendering, banner layout |
 | `content/` | All copy: `content.ts` and the write-ups |
 | `tests/` | Vitest suites |
@@ -191,7 +199,8 @@ Rules the code keeps to:
   a cache of pre-drawn glyphs. If the frame rate stays under target for about
   two seconds the grid is made coarser, and finer again when there is
   headroom.
-- The provisional scene menu and content panel are isolated in `src/ui/`.
+- The loop stops while About is offscreen or the tab is hidden. Returning
+  continues from the same frame without undoing a manual pause.
 
 ## Moving to a custom domain
 

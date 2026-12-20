@@ -64,4 +64,13 @@ describe('layoutGrid', () => {
     expect(layout.cols).toBe(1);
     expect(layout.rows).toBe(1);
   });
+
+  it('fits the Galton board in shallow canvases without changing the aspect ratio of glyphs', () => {
+    for (const [width, height, cols] of [[390, 248, 40], [1440, 270, 220]] as const) {
+      const grid = layoutGrid(width, height, cols, 0.6, 1.2, 24);
+      expect(grid.rows).toBeGreaterThanOrEqual(24);
+      expect(grid.cols * grid.cellWidth).toBeCloseTo(width, 9);
+      expect(grid.cellHeight).toBe(Math.round(grid.fontSize * 1.2));
+    }
+  });
 });

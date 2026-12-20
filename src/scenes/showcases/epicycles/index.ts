@@ -1,3 +1,4 @@
+import { animations } from '../../../../content/content';
 import type { Grid } from '../../../core/grid';
 import { plotParametric, plotSampled } from '../../../math/plot';
 import { fitCamera, viewOf, worldToCell, type View } from '../../../math/view';
@@ -35,9 +36,8 @@ export function createEpicyclesScene(): Scene {
 
   return {
     id: 'epicycles',
-    title: 'Fourier epicycles',
-    description:
-      'A chain of rotating circles, each centred on the rim of the one before. The tip of the last circle traces the initials RC, using radii and speeds taken from the discrete Fourier transform of the letters.',
+    ...animations.epicycles,
+    duration: EPICYCLES_PERIOD,
     stillTime: EPICYCLES_PERIOD * 0.97,
     init() {
       const path = samplePath(INITIALS, SAMPLES);

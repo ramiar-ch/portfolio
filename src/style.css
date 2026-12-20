@@ -1,3 +1,5 @@
+@import './ui/about.css';
+
 @font-face {
   font-family: 'JetBrains Mono';
   src: url('/fonts/JetBrainsMono-Regular.woff2') format('woff2');
@@ -14,28 +16,34 @@
   font-display: swap;
 }
 
+* {
+  box-sizing: border-box;
+}
+
 body {
+  --gutter: clamp(1.125rem, 5vw, 5rem);
+  --measure: min(76rem, 100% - 2 * var(--gutter));
   margin: 0;
+  font: 1.0625rem/1.55 var(--font-ui);
 }
 
-.js,
-.js body {
-  height: 100%;
-  overflow: hidden;
+a {
+  color: inherit;
+  text-decoration-color: var(--accent);
+  text-underline-offset: 0.22em;
 }
 
-#stage {
-  display: block;
-  width: 100vw;
-  height: 100vh;
-  height: 100dvh;
+a:hover {
+  color: var(--accent);
 }
 
-html:not(.js) #stage {
-  display: none;
+:is(a, button):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
-.visually-hidden {
+.visually-hidden,
+#about-heading {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -45,4 +53,84 @@ html:not(.js) #stage {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+.content > section:not(#about) {
+  width: var(--measure);
+  margin-inline: auto;
+  border-top: 1px solid var(--grid);
+  padding-block: clamp(2.5rem, 6vw, 5rem);
+}
+
+/* Keep the deferred sections' placeholder data out of the scrollable page. */
+#experience,
+#contact {
+  display: none;
+}
+
+.content section:focus,
+.writeup:focus {
+  outline: none;
+}
+
+.content h2 {
+  margin: 0;
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 500;
+}
+
+.entry,
+.writeup {
+  max-width: 42rem;
+  margin: 2rem auto 0;
+  overflow-wrap: anywhere;
+}
+
+.entry + .entry,
+.writeup + .writeup {
+  padding-top: 2rem;
+  border-top: 1px dashed var(--grid);
+}
+
+:where(.content) :is(h3, h4, p) {
+  margin: 0;
+}
+
+.entry-meta,
+.tags,
+.writeup code,
+.writeup pre {
+  font: 0.875rem/1.5 var(--font-canvas);
+}
+
+.tags,
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.tags li::before {
+  content: '[' / '';
+}
+
+.tags li::after {
+  content: ']' / '';
+}
+
+.writeup {
+  scroll-margin-block-start: 2rem;
+}
+
+.writeup p,
+.entry p {
+  margin-block: 0.6rem;
+}
+
+.writeup pre {
+  overflow: auto;
+  padding: 0.75rem;
+  border-left: 2px solid var(--accent);
 }
