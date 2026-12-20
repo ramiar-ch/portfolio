@@ -4,7 +4,7 @@ Dec 13, 2026 · @Ramiar Chowdhury
 
 ## How to work through this spec
 
-Build this site in phases 0 to 5, one phase per session, and stop for approval after each one. The owner reviews results in the browser rather than reading code, so every phase must end with something visible and working.
+Work through the one-page redesign in phases 0 to 4. After each phase, report changes, lint, typecheck, unit, build and e2e results, and a browser checklist. Stop and wait for "next".
 
 - Read the whole spec before starting Phase 0, but only implement the phase you have been asked to run.
 - At the end of each phase, open a pull request against `main` with: what you built, how to see it in the browser, which acceptance criteria pass, and anything you were unsure about.
@@ -15,15 +15,24 @@ Build this site in phases 0 to 5, one phase per session, and stop for approval a
 
 ## Concept and audience
 
-The site is a personal portfolio for Ramiar Chowdhury, a first-year Financial Mathematics and Statistics student at LSE, built entirely around ASCII-art mathematical animation. There is no conventional page layout: the visitor lands directly on a full-screen ASCII canvas with an animation running, and everything else lives inside that world.
+This is a one-page portfolio for Ramiar Chowdhury, a first-year Financial Mathematics and Statistics student at LSE. Visitors land on About and can scroll to Projects. Keep the sections independent so Experience, Contact and side-rail animations can be added later.
 
-It has three parts:
+The top navigation links to two sections:
 
-1. **A Desmos-style grapher** where visitors type equations and see them drawn and animated in ASCII, with sliders for parameters.
-2. **Presets and showcases**: ready-made animations, some built from grapher expressions and some as bespoke simulations.
-3. **Portfolio content**: bio, projects, experience, CV, contact links and short maths write-ups explaining each showcase.
+1. **About** (`#about`) fills the viewport. Centre the figlet name banner and keep the bio readable over the decorative ASCII canvas (at least 4.5:1 contrast).
+2. **Projects** (`#projects`) lists projects from `content/projects.ts`. Each can have an optional live demo. The first and only project for now is [ascii-grapher](https://github.com/ramiar-ch/ascii-grapher). The interactive grapher evolves in that repository, not here.
 
 The audience is technical, mathematically minded people. They will judge the site on whether the maths is correct, whether it feels responsive, and whether the craft is visible. Favour precision and restraint over decoration.
+
+## One-page redesign
+
+These requirements supersede the original build's grapher UI, scene menu, provisional content panel and placeholder projects. Keep the existing visual style, renderer, maths and performance targets.
+
+- **Phase 0: Prep.** Move the Source Serif 4 font face to the global stylesheet and record the test baseline. No visible change is expected.
+- **Phase 1: Watch-only animations.** Remove the interactive grapher, editing panel, pan, zoom and `role="application"`. Keep all five presets and three showcases. Preserve the frozen engine in `src/math/` (including `plot.ts` and `view.ts`) and `src/scenes/grapher/{index,state,preset}.ts`. Preset sequences play through.
+- **Phase 2: About.** Replace the content panel and scene menu with the scrollable landing section. Rotate animations about every 12 seconds. Show the name, a write-up of at most two sentences, pause/play and next. Pause offscreen or in a hidden tab. Show a still frame under reduced motion.
+- **Phase 3: Projects.** Render cards from data. Show a static ASCII preview until "Run demo"; make no demo request before that click. Embed `https://ramiar-ch.github.io/ascii-grapher/?embed=1` with the current theme. Run at most one demo, pause it offscreen, resume it on return and remove it on close. Show "Demo coming soon" for projects without a demo.
+- **Phase 4: Tests, CI and docs.** Cover cards with Vitest and happy-dom. Use Playwright with a local demo fixture, desktop and mobile browsers, axe and CI screenshot baselines. Gate deployment on lint, typecheck, unit tests, build and e2e in that order. Smoke-test the live embed separately without blocking deployment. Update the README.
 
 ## Tech stack and constraints
 
@@ -253,7 +262,7 @@ Not needed: `ascii-ansi-colorizer` (no ANSI in a browser), `ascii-motd-profile-b
 
 If a skill conflicts with this spec, the spec wins; note the conflict in the pull request.
 
-## Phases
+## Original build phases (completed)
 
 Phases 0 to 5 each end in a pull request and an approval gate. Every phase after 0 must leave the deployed site working.
 
@@ -312,8 +321,6 @@ These belong to the owner. Do not make them; build the neutral placeholder descr
 
 | Decision | Placeholder until decided |
 | --- | --- |
-| Navigation: how visitors move between the grapher, showcases and portfolio content | A minimal panel toggled by a single visible control, labelled provisional in code comments. Keep it isolated in `src/ui/` so it can be replaced wholesale |
-| Which projects to feature | Three clearly fake placeholder entries |
 | Final showcase list | The three in this spec; keep each removable in one line |
 | Visual style details | Chosen by the owner from the Phase 0 mockups |
 | Real CV | Placeholder PDF |
