@@ -101,8 +101,8 @@ All copy lives in `content/`. Nothing in `src/` needs to change.
 | Link preview image | replace `public/og.png` (1200 x 630) |
 | A maths write-up | `content/writeups/<scene-id>.md` |
 
-Experience and Contact are reserved sections. Their placeholder content
-remains in the HTML but is not displayed in the current design.
+The page runs About, Projects, Experience, Maths write-ups and Contact, in
+that order. The top navigation links to About and Projects only.
 
 `content.ts` is typed, and `npm test` checks it against its schema, so a
 missing or misspelt field fails before it reaches the site.

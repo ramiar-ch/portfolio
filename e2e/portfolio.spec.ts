@@ -83,6 +83,18 @@ test('only Run demo requests the embed, which pauses offscreen and closes cleanl
   await expect(card.locator('pre')).toBeVisible();
 });
 
+test('Experience and Contact are shown after Projects, with Contact last', async ({ page }) => {
+  await visit(page);
+  const experience = page.getByRole('region', { name: 'Experience' });
+  await experience.scrollIntoViewIfNeeded();
+  await expect(experience.getByRole('heading', { name: content.experience[0]!.role })).toBeVisible();
+  const contact = page.getByRole('region', { name: 'Contact' });
+  await contact.scrollIntoViewIfNeeded();
+  await expect(contact.getByRole('link', { name: 'github.com/ramiar-ch' })).toBeVisible();
+  const order = await page.locator('main > section').evaluateAll((sections) => sections.map((s) => s.id));
+  expect(order).toEqual(['about', 'projects', 'experience', 'writeups', 'contact']);
+});
+
 test('axe finds no violations on landing or with the demo running', async ({ page }) => {
   await visit(page);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
