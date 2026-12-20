@@ -1,4 +1,4 @@
-import { createGrapherScene, presetScene } from './grapher';
+import { presetScene } from './grapher';
 import { fourierSquarePreset } from './presets/fourier-square';
 import { lissajous } from './presets/lissajous';
 import { rose } from './presets/rose';
@@ -10,7 +10,6 @@ import { createGaltonScene } from './showcases/galton';
 import { createLorenzScene } from './showcases/lorenz';
 
 export const scenes: readonly (() => Scene)[] = [
-  createGrapherScene,
   presetScene(travellingWave),
   presetScene(lissajous),
   presetScene(rose),

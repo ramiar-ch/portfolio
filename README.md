@@ -1,8 +1,9 @@
 # ASCII maths portfolio
 
-A personal portfolio drawn entirely in text characters: a Desmos-style grapher,
-five expression presets, three bespoke simulations (Fourier epicycles, the
-Lorenz attractor, a Galton board) and the portfolio content itself.
+A personal portfolio with eight watch-only ASCII animations: five expression
+presets and three simulations (Fourier epicycles, the Lorenz attractor and a
+Galton board). The interactive [ASCII Grapher](https://github.com/ramiar-ch/ascii-grapher)
+is a separate project.
 
 Live site: <https://ramiar-ch.github.io/portfolio/>
 
@@ -132,8 +133,8 @@ grid, and the renderer is the only code that knows about `<canvas>`:
 +--------------------+       +--------------------+       +--------------------+
 ```
 
-The registry lists three kinds of scene. The grapher and the presets share
-the expression pipeline in `src/math/`; showcases bring their own maths:
+The registry pairs each expression preset with the frozen grapher engine,
+which uses `src/math/`. The three showcases bring their own maths:
 
 ```
                           +----------------------+
@@ -146,7 +147,7 @@ the expression pipeline in `src/math/`; showcases bring their own maths:
             v                         v                         v
 +----------------------+  +----------------------+  +----------------------+
 | scenes/grapher/      |  | scenes/presets/      |  | scenes/showcases/    |
-| typed expressions    |  | expressions as data  |  | bespoke simulations  |
+| preset engine        |  | expressions as data  |  | bespoke simulations  |
 +----------------------+  +----------------------+  +----------------------+
             |                         |
             +------------+------------+
@@ -175,8 +176,8 @@ Where things live:
 | `src/core/` | Grid, loop, adaptive grid sizing, scene runner, theme |
 | `src/render/` | Renderer interface and the canvas implementation |
 | `src/math/` | Lexer, parser, compiler, plotting, view and camera |
-| `src/scenes/` | Registry, grapher, presets, showcases |
-| `src/ui/` | DOM chrome: scene menu, grapher panel, content panel, input |
+| `src/scenes/` | Registry, preset engine, presets, showcases |
+| `src/ui/` | Scene menu, content panel, accessibility and reduced motion |
 | `src/content/` | Content schema, Markdown and HTML rendering, banner layout |
 | `content/` | All copy: `content.ts` and the write-ups |
 | `tests/` | Vitest suites |
@@ -190,8 +191,7 @@ Rules the code keeps to:
   a cache of pre-drawn glyphs. If the frame rate stays under target for about
   two seconds the grid is made coarser, and finer again when there is
   headroom.
-- The scene menu and the content panel are provisional (navigation is an open
-  decision in `SPEC.md`) and are isolated in `src/ui/` so they can be replaced.
+- The provisional scene menu and content panel are isolated in `src/ui/`.
 
 ## Moving to a custom domain
 

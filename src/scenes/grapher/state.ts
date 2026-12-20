@@ -2,7 +2,7 @@ import { compile, DEFAULT_PARAM_VALUE, type Curve } from '../../math/compile';
 import type { ExpressionError } from '../../math/lexer';
 import { DEFAULT_RANGE } from '../../math/plot';
 
-export interface Slider {
+interface Slider {
   readonly name: string;
   value: number;
   min: number;
@@ -12,9 +12,9 @@ export interface Slider {
   direction: 1 | -1;
 }
 
-export type SliderPatch = Partial<Pick<Slider, 'value' | 'min' | 'max' | 'step' | 'animate'>>;
+type SliderPatch = Partial<Pick<Slider, 'value' | 'min' | 'max' | 'step' | 'animate'>>;
 
-export interface Expression {
+interface Expression {
   readonly id: number;
   source: string;
   curve: Curve | undefined;
@@ -22,7 +22,7 @@ export interface Expression {
   range: [number, number];
 }
 
-export const SLIDER_DEFAULTS = { value: DEFAULT_PARAM_VALUE, min: -10, max: 10, step: 0.1 } as const;
+const SLIDER_DEFAULTS = { value: DEFAULT_PARAM_VALUE, min: -10, max: 10, step: 0.1 } as const;
 export const SWEEP_SECONDS = 8;
 
 export class GrapherState {

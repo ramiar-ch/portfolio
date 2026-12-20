@@ -4,7 +4,7 @@ export const content: Content = {
   site: {
     title: 'Ramiar Chowdhury · ASCII maths portfolio',
     description:
-      'Mathematical animations drawn in text characters: a grapher for your own equations, Fourier epicycles, the Lorenz attractor and a Galton board.',
+      'Mathematical animations drawn in text characters, including Fourier epicycles, the Lorenz attractor and a Galton board.',
     image: 'og.png',
     imageAlt: 'The Lorenz attractor drawn in text characters on a cream background',
   },
@@ -13,7 +13,7 @@ export const content: Content = {
   tagline: 'First-year Financial Mathematics and Statistics student at LSE',
   bio: [
     'I am a first-year student of Financial Mathematics and Statistics at the London School of Economics.',
-    'This site is a collection of mathematical animations drawn entirely in text characters, with a grapher that plots whatever equation you type into it.',
+    'I use text characters to animate mathematical ideas, from a travelling wave to a Galton board.',
   ],
 
   projects: [

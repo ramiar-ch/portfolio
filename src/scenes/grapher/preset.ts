@@ -1,12 +1,12 @@
 import type { View } from '../../math/view';
 import type { GrapherState } from './state';
 
-export interface PresetExpression {
+interface PresetExpression {
   readonly source: string;
   readonly range?: readonly [number, number];
 }
 
-export interface PresetSlider {
+interface PresetSlider {
   readonly name: string;
   readonly value: number;
   readonly min: number;
@@ -15,7 +15,7 @@ export interface PresetSlider {
   readonly animate?: boolean;
 }
 
-export interface PresetSequence {
+interface PresetSequence {
   readonly sources: readonly string[];
   readonly labels?: readonly string[];
   readonly interval: number;
@@ -49,7 +49,7 @@ export function sequenceStep(count: number, interval: number, hold: number, t: n
 }
 
 export class SequencePlayer {
-  step = 0;
+  private step = 0;
 
   constructor(
     private readonly state: GrapherState,
@@ -61,17 +61,14 @@ export class SequencePlayer {
     return this.sequence.labels?.[this.step];
   }
 
-  advance(t: number): boolean {
+  advance(t: number): void {
     const { sources, interval, hold } = this.sequence;
-    const expression = this.state.expressions.find((candidate) => candidate.id === this.id);
-    if (!expression || expression.source !== sources[this.step]) return false;
     const step = sequenceStep(sources.length, interval, hold, t);
     const source = sources[step];
     if (step !== this.step && source !== undefined) {
       this.state.setSource(this.id, source);
       this.step = step;
     }
-    return true;
   }
 }
 

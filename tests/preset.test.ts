@@ -89,9 +89,10 @@ describe('expression presets', () => {
     }
   });
 
-  it('fits the preset view window inside wide and tall grids', () => {
-    for (const [width, height] of [[220, 69], [40, 43]] as const) {
-      const grid = frame(start(lissajous), 0, 0, width, height);
+  it('keeps the whole preset in view when resizing between tall and wide grids', () => {
+    const scene = start(lissajous);
+    for (const [width, height] of [[40, 43], [220, 69], [40, 43]] as const) {
+      const grid = frame(scene, 0, 0, width, height);
       expect(accent(grid)).toBeGreaterThan(20);
       for (let x = 0; x < width; x++) {
         expect(grid.get(x, 0)?.style).not.toBe('accent');
@@ -221,7 +222,7 @@ describe('Taylor and Fourier build-up', () => {
     expect(frame(scene, 0.1).toString()).not.toBe(frame(scene, interval + 0.1).toString());
   });
 
-  it('stops the sequence when the visitor edits or removes the revealed expression', () => {
+  it('keeps following the scene clock even if the underlying expression changes', () => {
     const { interval } = taylorSinPreset.sequence!;
     const edited = start(taylorSinPreset);
     const partial = edited.state.expressions[1]!;
@@ -229,7 +230,9 @@ describe('Taylor and Fourier build-up', () => {
     expect(partial.source).toBe(taylorSin(2));
     edited.state.setSource(partial.id, 'y = x^2');
     frame(edited, interval * 3.5);
-    expect(partial.source).toBe('y = x^2');
+    expect(partial.source).toBe(taylorSin(4));
+    frame(edited, interval * 4.5);
+    expect(partial.source).toBe(taylorSin(5));
 
     const removed = start(taylorSinPreset);
     removed.state.remove(removed.state.expressions[1]!.id);
@@ -237,10 +240,12 @@ describe('Taylor and Fourier build-up', () => {
     expect(removed.state.expressions).toHaveLength(1);
   });
 
-  it('leaves the plain grapher untouched', () => {
-    const scene = createGrapherScene();
-    scene.init();
-    expect(scene.id).toBe('grapher');
+  it('leaves the travelling wave untouched when a sequence advances', () => {
+    const scene = start(travellingWave);
+    const before = frame(scene, 1).toString();
+    frame(start(taylorSinPreset), 5);
+    expect(scene.id).toBe('travelling-wave');
     expect(scene.state.expressions.map((expression) => expression.source)).toEqual(['y = a*sin(b*x - t)']);
+    expect(frame(scene, 1).toString()).toBe(before);
   });
 });

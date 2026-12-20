@@ -3,7 +3,7 @@ import type { Preset } from '../grapher/preset';
 export const travellingWave: Preset = {
   id: 'travelling-wave',
   title: 'Travelling wave',
-  description: 'A sine wave, y = a sin(bx − t), moving steadily to the right. Sliders set its amplitude a and wavenumber b.',
+  description: 'A sine wave, y = a sin(bx − t), moving steadily to the right. Its amplitude is a and its wavenumber is b.',
   expressions: [{ source: 'y = a*sin(b*x - t)' }],
   sliders: [
     { name: 'a', value: 1.5, min: 0, max: 3, step: 0.1 },

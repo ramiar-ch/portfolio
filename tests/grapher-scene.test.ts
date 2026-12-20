@@ -1,27 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { Grid } from '../src/core/grid';
 import { theme } from '../src/core/theme';
-import {
-  createGrapherScene,
-  displayExpression,
-  GRAPHER_ID,
-  INITIAL_EXPRESSION,
-  isGrapherScene,
-  type GrapherScene,
-} from '../src/scenes/grapher';
+import { defaultCamera, pan, viewOf, zoom, type Camera, type View } from '../src/math/view';
+import { createGrapherScene, displayExpression, type GrapherScene } from '../src/scenes/grapher';
 import { scenes } from '../src/scenes/registry';
 
-function frame(scene: GrapherScene, t = 0, width = 120, height = 40): Grid {
-  const grid = new Grid(width, height);
-  grid.cellAspect = 2;
+const viewport = { width: 120, height: 40, cellAspect: 2 };
+
+function frame(scene: GrapherScene, t = 0): Grid {
+  const grid = new Grid(viewport.width, viewport.height);
+  grid.cellAspect = viewport.cellAspect;
   scene.update(t, 0);
   scene.draw(grid);
   return grid;
 }
 
-function start(...sources: string[]): GrapherScene {
-  const scene = createGrapherScene();
-  for (const source of sources) scene.state.add(source);
+function start(sources: string[], view?: View): GrapherScene {
+  const scene = createGrapherScene({
+    id: 'test',
+    title: 'Test',
+    expressions: sources.map((source) => ({ source })),
+    view,
+  });
   scene.init();
   return scene;
 }
@@ -39,30 +39,32 @@ function axisColumn(grid: Grid): number {
 }
 
 describe('grapher scene', () => {
-  it('is the registered landing scene and starts with the travelling wave', () => {
+  it('starts with the travelling wave preset and its configured parameters', () => {
     const scene = scenes[0]!();
-    expect(scene.id).toBe(GRAPHER_ID);
-    expect(isGrapherScene(scene)).toBe(true);
-    if (!isGrapherScene(scene)) return;
     scene.init();
-    expect(scene.state.expressions.map((expression) => expression.source)).toEqual([INITIAL_EXPRESSION]);
-    expect(scene.state.sliders.map((slider) => slider.name)).toEqual(['a', 'b']);
+    expect(scene).toMatchObject({
+      id: 'travelling-wave',
+      state: {
+        expressions: [{ source: 'y = a*sin(b*x - t)' }],
+        sliders: [{ name: 'a', value: 1.5 }, { name: 'b', value: 1 }],
+      },
+    });
   });
 
   it('plots and animates each example from the spec', () => {
     for (const source of ['y = a*sin(b*x - t)', '(cos(3s), sin(2s + t))', 'r = 1 + cos(theta - t)']) {
-      const scene = start(source);
+      const scene = start([source]);
       expect(scene.state.expressions[0]!.error).toBeUndefined();
       expect(styled(frame(scene, 0), 'accent')).toBeGreaterThan(40);
       expect(frame(scene, 0).toString()).not.toBe(frame(scene, 0.7).toString());
     }
-    const still = start('r = 1 + cos(theta)');
+    const still = start(['r = 1 + cos(theta)']);
     expect(styled(frame(still, 0), 'accent')).toBeGreaterThan(40);
     expect(frame(still, 0).toString()).toBe(frame(still, 0.7).toString());
   });
 
   it('moves the curve when a slider changes or animates', () => {
-    const scene = start('y = a*sin(b*x - t)');
+    const scene = start(['y = a*sin(b*x - t)']);
     const before = frame(scene, 1).toString();
     scene.state.setSlider('a', { value: 2 });
     const taller = frame(scene, 1).toString();
@@ -76,7 +78,7 @@ describe('grapher scene', () => {
   });
 
   it('keeps the last valid plot on screen while the input is broken', () => {
-    const scene = start('y = a*sin(b*x - t)');
+    const scene = start(['y = a*sin(b*x - t)']);
     const { id } = scene.state.expressions[0]!;
     const good = frame(scene, 2).toString();
     for (const broken of ['y = a*sin(b*x - t', 'y = foo(x)', 'y = 2+', '']) {
@@ -88,7 +90,7 @@ describe('grapher scene', () => {
   });
 
   it('draws the selected expression in the accent and the others in the foreground', () => {
-    const scene = start('y = sin(x)', '(2cos(s), 2sin(s))');
+    const scene = start(['y = sin(x)', '(2cos(s), 2sin(s))']);
     const [first, second] = scene.state.expressions;
     const one = frame(scene);
     expect(styled(one, 'accent')).toBeGreaterThan(40);
@@ -103,49 +105,48 @@ describe('grapher scene', () => {
 
   it('labels the selected expression on the canvas with θ', () => {
     expect(displayExpression('r = 1 + cos(theta - t)')).toBe('r = 1 + cos(θ − t)');
-    const scene = start('r = 1 + cos(theta)');
+    const scene = start(['r = 1 + cos(theta)']);
     expect(frame(scene).toString().split('\n')[38]!.endsWith('r = 1 + cos(θ)  ')).toBe(true);
   });
 
-  it('pans, zooms and resets the view', () => {
-    const scene = start('y = x');
+  it('renders fixed preset views at different offsets and scales without affecting the original', () => {
+    const camera = defaultCamera(viewport);
+    const drawAt = (at: Camera) => frame(start(['y = x'], viewOf(at, viewport)));
+    const scene = start(['y = x']);
     const home = frame(scene);
     expect(axisColumn(home)).toBe(60);
 
-    scene.pan(10, 0);
-    expect(axisColumn(frame(scene))).toBe(70);
-    scene.pan(0, 5);
-    expect(frame(scene).toString().split('\n').findIndex((row) => row.startsWith('──'))).toBe(25);
-
-    scene.resetView();
+    const right = pan(camera, viewport, 10, 0);
+    expect(axisColumn(drawAt(right))).toBe(70);
+    const down = drawAt(pan(right, viewport, 0, 5));
+    expect(down.toString().split('\n').findIndex((row) => row.startsWith('──'))).toBe(25);
     expect(frame(scene).toString()).toBe(home.toString());
 
-    scene.zoom(0.5, 60, 20);
-    const zoomed = frame(scene);
+    const closer = zoom(camera, viewport, 0.5, 60, 20);
+    const zoomed = drawAt(closer);
     expect(axisColumn(zoomed)).toBe(60);
     expect(zoomed.toString()).not.toBe(home.toString());
-    scene.zoom(2, 90, 20);
-    expect(axisColumn(frame(scene))).toBe(75);
-
-    scene.resetView();
+    expect(axisColumn(drawAt(zoom(closer, viewport, 2, 90, 20)))).toBe(75);
     expect(frame(scene).toString()).toBe(home.toString());
   });
 
   it('draws only the axes when there are no expressions', () => {
-    const scene = start('y = x');
+    const scene = start(['y = x']);
     scene.state.remove(scene.state.expressions[0]!.id);
     const grid = frame(scene);
     expect(styled(grid, 'accent') + styled(grid, 'fg')).toBe(0);
     expect(axisColumn(grid)).toBe(60);
   });
 
-  it('draws nothing on an empty grid and survives extreme zoom', () => {
-    const scene = start('y = tan(x)', 'y = 1/x', 'r = 1/theta');
+  it('draws nothing on an empty grid and survives extreme preset scales', () => {
+    const sources = ['y = tan(x)', 'y = 1/x', 'r = 1/theta'];
+    const scene = start(sources);
     expect(() => scene.draw(new Grid(0, 0))).not.toThrow();
     frame(scene);
-    for (let i = 0; i < 60; i++) scene.zoom(0.5, 13, 7);
-    expect(() => frame(scene)).not.toThrow();
-    for (let i = 0; i < 120; i++) scene.zoom(2, 100, 30);
-    expect(() => frame(scene)).not.toThrow();
+    let camera = defaultCamera(viewport);
+    for (let i = 0; i < 60; i++) camera = zoom(camera, viewport, 0.5, 13, 7);
+    expect(() => frame(start(sources, viewOf(camera, viewport)))).not.toThrow();
+    for (let i = 0; i < 120; i++) camera = zoom(camera, viewport, 2, 100, 30);
+    expect(() => frame(start(sources, viewOf(camera, viewport)))).not.toThrow();
   });
 });

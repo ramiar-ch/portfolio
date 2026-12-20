@@ -9,14 +9,9 @@ import { SceneRunner } from './core/runner';
 import { theme, themeVariables } from './core/theme';
 import { CanvasRenderer } from './render/canvas-renderer';
 import type { GridLayout, Renderer } from './render/renderer';
-import { isGrapherScene } from './scenes/grapher';
 import { scenes } from './scenes/registry';
-import type { Scene } from './scenes/scene';
 import { mountSceneAnnouncer } from './ui/a11y';
 import { mountContentPanel } from './ui/content-panel';
-import { mountGrapherPanel, type GrapherPanel } from './ui/grapher-panel';
-import { attachKeyboard } from './ui/keyboard';
-import { attachPointer } from './ui/pointer';
 import { mountPlayOverlay, watchReducedMotion } from './ui/reduced-motion';
 import { mountSceneMenu } from './ui/scene-menu';
 
@@ -37,10 +32,6 @@ function boot(): void {
   const adaptive = new AdaptiveQuality({ targetFps });
   let needsResize = false;
   let layout: GridLayout;
-  let panel: GrapherPanel | undefined;
-  let detachPointer: (() => void) | undefined;
-  let detachKeyboard: (() => void) | undefined;
-  const announcer = mountSceneAnnouncer(canvas, ui);
 
   const resize = (): void => {
     layout = renderer.resize(adaptive.columns(baseColumns(window.innerWidth)));
@@ -50,23 +41,7 @@ function boot(): void {
   };
   resize();
 
-  const runner = new SceneRunner(scenes, (scene: Scene) => {
-    panel?.dispose();
-    detachPointer?.();
-    detachKeyboard?.();
-    panel = undefined;
-    detachPointer = undefined;
-    detachKeyboard = undefined;
-    const grapher = isGrapherScene(scene);
-    canvas.classList.toggle('pannable', grapher);
-    canvas.classList.remove('dragging');
-    if (grapher) {
-      panel = mountGrapherPanel(ui, scene);
-      detachPointer = attachPointer(canvas, scene, () => layout);
-      detachKeyboard = attachKeyboard(canvas, scene, () => layout);
-    }
-    announcer.update(scene, grapher);
-  });
+  const runner = new SceneRunner(scenes, mountSceneAnnouncer(canvas, ui));
   const items = scenes.map((create) => {
     const { id, title } = create();
     return { id, title, writeup: document.getElementById(writeupAnchor(id)) !== null };
@@ -110,8 +85,7 @@ function boot(): void {
   });
   const drawLandingBanner = (): void => {
     if (runner.index !== 0) return;
-    const obstacles = [menu.bounds(), ...(panel ? [panel.bounds()] : [])].map(toCells);
-    const placement = placeBanner(banner, grid.width, grid.height, obstacles);
+    const placement = placeBanner(banner, grid.width, grid.height, [toCells(menu.bounds())]);
     if (placement) drawBanner(grid, placement);
   };
 
@@ -120,7 +94,6 @@ function boot(): void {
       if (adaptive.sample(fps, workMs, dt)) needsResize = true;
       if (needsResize) resize();
       runner.advance(dt);
-      panel?.sync();
       grid.clear();
       runner.draw(grid);
       drawLandingBanner();
