@@ -81,9 +81,9 @@ describe('plain-HTML content layer', () => {
       `href="mailto:${content.contact.email}"`,
       `href="${content.contact.github}"`,
       `href="${content.contact.linkedin}"`,
-      `href="${content.contact.cv}"`,
     ];
     for (const value of expected) expect(page).toContain(value.startsWith('href=') ? value : escapeHtml(value));
+    expect(page).not.toMatch(/\bCV\b|cv\.pdf/);
   });
 
   it('renders project previews as literal text and keeps projects without demos usable', () => {

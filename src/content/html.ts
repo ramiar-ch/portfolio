@@ -89,7 +89,6 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
     ['Email', { label: contact.email, href: `mailto:${contact.email}` }],
     ['GitHub', { label: bare(contact.github), href: contact.github }],
     ['LinkedIn', { label: bare(contact.linkedin), href: contact.linkedin }],
-    ['CV', { label: contact.cv, href: contact.cv }],
   ];
   const articles = writeups.map(
     ({ id, source }) =>

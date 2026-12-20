@@ -28,7 +28,6 @@ export interface Contact {
   email: string;
   github: string;
   linkedin: string;
-  cv: string;
 }
 
 export interface Site {
@@ -127,7 +126,7 @@ const schema = record({
   bio: list(text, 1),
   projects: list(project),
   experience: list(record({ role: text, organisation: text, dates: text, summary: text })),
-  contact: record({ email: text, github: text, linkedin: text, cv: text }),
+  contact: record({ email: text, github: text, linkedin: text }),
 });
 
 export function validateContent(value: unknown): string[] {

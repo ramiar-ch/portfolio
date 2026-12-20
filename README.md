@@ -97,7 +97,6 @@ All copy lives in `content/`. Nothing in `src/` needs to change.
 | Experience | the `experience` array in `content/content.ts` |
 | Email, GitHub, LinkedIn | `contact` in `content/content.ts` |
 | Page title, description, link preview | `site` in `content/content.ts` |
-| CV | replace `public/cv.pdf` |
 | Link preview image | replace `public/og.png` (1200 x 630) |
 | A maths write-up | `content/writeups/<scene-id>.md` |
 

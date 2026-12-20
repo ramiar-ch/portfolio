@@ -26,11 +26,12 @@ describe('content.ts', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of ids) expect(id).not.toMatch(/\s/);
     expect(content.experience.length).toBeGreaterThan(0);
-    for (const entry of content.experience) expect(entry.role).toMatch(/placeholder/i);
-    expect(content.contact.github).toBe('https://github.com/ramiar-ch');
-    expect(content.contact.email).toMatch(/placeholder/i);
-    expect(content.contact.linkedin).toMatch(/placeholder/i);
-    expect(content.contact.cv).toBe('cv.pdf');
+    for (const entry of content.experience) expect(Object.values(entry).join(' ')).not.toMatch(/placeholder|20XX/i);
+    expect(content.contact).toEqual({
+      email: 'r.f.chowdhury@lse.ac.uk',
+      github: 'https://github.com/ramiar-ch',
+      linkedin: 'https://www.linkedin.com/in/ramiar-chowdhury/',
+    });
   });
 });
 

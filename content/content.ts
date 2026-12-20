@@ -56,23 +56,52 @@ export const content: Content = {
 
   experience: [
     {
-      role: 'Role One (placeholder)',
-      organisation: 'Organisation One (placeholder)',
-      dates: '20XX – 20XX',
-      summary: 'Placeholder summary. A real role will replace this entry.',
+      role: 'Technology Subcommittee Member',
+      organisation: 'LSESU Programming Society',
+      dates: 'Oct 2026 – present',
+      summary:
+        'I write weekly blog posts on technology and competitive programming for an audience of over 2,000 followers, and run biweekly competitive programming workshops for groups of 20 or more students.',
     },
     {
-      role: 'Role Two (placeholder)',
-      organisation: 'Organisation Two (placeholder)',
-      dates: '20XX – 20XX',
-      summary: 'Placeholder summary. A real role will replace this entry.',
+      role: 'Sponsorship Subcommittee Member',
+      organisation: 'LSESU FinTech Society',
+      dates: 'Oct 2026 – present',
+      summary:
+        'In a team of four, I secured sponsorship from more than 15 firms across financial services and technology, and built an outreach tracker that raised the response rate from 9% to 15%.',
+    },
+    {
+      role: 'Open House Insight Event',
+      organisation: 'Wells Fargo',
+      dates: 'Oct 2026',
+      summary:
+        'I learned about corporate and investment banking and analysed a hypothetical acquisition of Warner Bros. by Netflix, weighing regulatory scrutiny and proposing remedies such as divestitures.',
+    },
+    {
+      role: 'Pre-University Summer Academy',
+      organisation: 'Morgan Stanley',
+      dates: 'Jul 2026 – Aug 2026',
+      summary:
+        'I made mock asset allocations and portfolio adjustments with real-world data in an AmplifyME trading simulation, and took part in lectures on monetary dynamics.',
+    },
+    {
+      role: 'Mathematics Tutor',
+      organisation: 'Private',
+      dates: 'Jun 2025 – present',
+      summary:
+        'I have tutored for more than 400 hours for A-level, GCSE and grammar school admissions with a 95% success rate, designing lesson plans for each student, including students with SEN.',
+    },
+    {
+      role: 'Technology Summer Internship (Pre-University)',
+      organisation: 'J.P. Morgan Chase',
+      dates: 'Aug 2024',
+      summary:
+        'I pitched blockchain-based smart contracts for commercial and industrial loans to 50 interns and J.P. Morgan technologists, and led research for a team of four on how Agile development speeds up delivery.',
     },
   ],
 
   contact: {
-    email: 'placeholder@example.com',
+    email: 'r.f.chowdhury@lse.ac.uk',
     github: 'https://github.com/ramiar-ch',
-    linkedin: 'https://www.linkedin.com/in/placeholder',
-    cv: 'cv.pdf',
+    linkedin: 'https://www.linkedin.com/in/ramiar-chowdhury/',
   },
 };
