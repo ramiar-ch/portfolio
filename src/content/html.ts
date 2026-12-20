@@ -107,7 +107,7 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
     ),
   ];
   if (articles.length > 0) sections.push(section('writeups', 'Maths write-ups', articles.join('\n')));
-  return `<main id="content" class="content">\n${sections.join('\n')}\n</main>`;
+  return `<main id="content" class="content" aria-label="Portfolio">\n${sections.join('\n')}\n</main>`;
 }
 
 export function faviconHref(background: string, stroke: string): string {
