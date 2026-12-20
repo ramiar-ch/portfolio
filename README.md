@@ -1,28 +1,28 @@
 # ASCII maths portfolio
 
-A personal portfolio with eight watch-only ASCII animations: five expression
-presets and three simulations (Fourier epicycles, the Lorenz attractor and a
-Galton board). The interactive [ASCII Grapher](https://github.com/ramiar-ch/ascii-grapher)
-is a separate project.
+[Ramiar Chowdhury's one-page portfolio](https://ramiar-ch.github.io/portfolio/)
+uses TypeScript, Vite and the DOM. The interactive
+[ASCII Grapher](https://github.com/ramiar-ch/ascii-grapher) lives in its own
+repository. Only its frozen preset engine is part of this site.
 
-About opens with a centred figlet banner and bio. The background rotates
-through the animations every 12 seconds. Pause freezes both motion and
-rotation; Next keeps the current play/pause state. With reduced motion,
-each scene starts on a still frame until you choose Play.
+[About](https://ramiar-ch.github.io/portfolio/#about) opens with a centred
+figlet banner and bio. Five expression presets and three simulations rotate
+every 12 seconds. Pause freezes both motion and rotation; Next keeps the
+current play/pause state. With reduced motion, each scene starts on a still
+frame until you choose Play.
 
-Projects shows a static ASCII preview until you choose **Run demo**.
+[Projects](https://ramiar-ch.github.io/portfolio/#projects) shows a static
+ASCII preview until you choose **Run demo**.
 Only one demo runs at a time. Scrolling the card out of view pauses it,
 and **Close demo** removes the iframe and restores the preview.
 
-Live site: <https://ramiar-ch.github.io/portfolio/>
-
-`SPEC.md` is the build spec and the source of truth for every decision.
+See [SPEC.md](SPEC.md) for the redesign and the original build history.
 
 ## Setup
 
 Requires Node 24 (see `.nvmrc`).
 
-```
+```sh
 npm ci
 npm run dev
 ```
@@ -39,11 +39,48 @@ grapher accepts parent messages from `localhost` but not `127.0.0.1`.
 | `npm test` | Vitest unit tests |
 | `npm run build` | Production build into `dist/` |
 | `npm run preview` | Serve the production build locally |
+| `npm run test:e2e` | Test the built site with a local demo fixture and axe |
+| `npm run test:smoke` | Test the built site with the real hosted demo in Chromium |
 
-All of lint, typecheck, test and build must pass before a pull request. The
-GitHub Actions workflow in `.github/workflows/deploy.yml` runs the same four
-on every pull request, and deploys `dist/` to GitHub Pages on every push to
-`main`.
+## Checks and deployment
+
+Install the test browsers after `npm ci` and after Playwright upgrades. On
+Linux, add `--with-deps` if the browser system libraries are missing.
+
+```sh
+npx playwright install --only-shell chromium firefox webkit
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm run test:e2e
+```
+
+Playwright starts and stops Vite preview on `localhost:4173`; leave that
+port free. Rebuild after source changes. The suite covers Chromium, Firefox,
+WebKit, an emulated iPhone 13 and an emulated Pixel 5. It intercepts demo
+requests before navigation, checks that none occur before **Run demo**, and
+serves `e2e/fixtures/demo.html` at the demo URL. The fixture sends
+`grapher:ready` and records theme and playback messages. Axe checks the
+landing page and the open demo. Vitest uses happy-dom for card lifecycle,
+message validation and the eight-second timeout, without network access.
+
+The [Pages workflow](.github/workflows/deploy.yml) runs the five checks in
+order on pull requests and `main`. Only a passing main build can deploy its
+tested `dist/` to GitHub Pages. The independent `live-embed` job runs
+`npm run test:smoke`; outages on the external site do not block deployment.
+
+### Landing screenshots
+
+Only CI compares the reduced-motion view against the five Linux baselines in
+`e2e/screenshots/`. Local runs still check that the canvas stays still. For
+an intentional change, review the `browser-results` artifact from the failed
+check. Compare the actual images and diffs under `test-results/`, then put
+only the approved CI captures in `e2e/screenshots/landing-<project>.png`.
+Commit the changes and let CI compare again. Do not regenerate baselines on
+a developer machine.
+
+### Performance
 
 Add `?debug` to the URL to show the frame rate, the time spent per frame and
 the grid size on the bottom row.
@@ -63,6 +100,9 @@ All copy lives in `content/`. Nothing in `src/` needs to change.
 | CV | replace `public/cv.pdf` |
 | Link preview image | replace `public/og.png` (1200 x 630) |
 | A maths write-up | `content/writeups/<scene-id>.md` |
+
+Experience and Contact are reserved sections. Their placeholder content
+remains in the HTML but is not displayed in the current design.
 
 `content.ts` is typed, and `npm test` checks it against its schema, so a
 missing or misspelt field fails before it reaches the site.
@@ -208,7 +248,8 @@ Where things live:
 | `src/ui/` | About layout, animation controls, reduced motion and project demos |
 | `src/content/` | Content schema, Markdown and HTML rendering, banner layout |
 | `content/` | All copy: `content.ts`, `projects.ts` and the write-ups |
-| `tests/` | Vitest suites |
+| `tests/` | Vitest suites (Node and happy-dom) |
+| `e2e/` | Playwright specs, offline fixture and CI screenshot baselines |
 
 Rules the code keeps to:
 

@@ -14,15 +14,19 @@ function mountBanner(host: HTMLElement): void {
   const art = document.createElement('pre');
   host.append(art);
   let previousWidth = 0;
-  const observer = new ResizeObserver(() => {
+  const render = (): void => {
     const width = host.clientWidth;
-    if (width === previousWidth) return;
     previousWidth = width;
     const lines = fitBanner(banner, Math.floor(width / 5)) ?? [];
     art.textContent = lines.join('\n');
     // JetBrains Mono advances 0.6 em per glyph. Leave room for subpixel rounding.
     const size = Math.min(20, width / (Math.max(1, widthOf(lines)) * 0.61));
     art.style.setProperty('--banner-size', `${size}px`);
+  };
+  render();
+  const observer = new ResizeObserver(() => {
+    // Switching between the wide and stacked banners changes the observed height.
+    if (host.clientWidth !== previousWidth) requestAnimationFrame(render);
   });
   observer.observe(host);
 }

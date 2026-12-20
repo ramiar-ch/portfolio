@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Demo fixture</title>
+  </head>
+  <body>
+    <main><h1>Demo fixture</h1></main>
+    <script>
+      const host = new URL(document.referrer).origin;
+      window.addEventListener('message', ({ source, origin, data }) => {
+        if (source !== parent || origin !== host) return;
+        if (data.type === 'grapher:theme') document.body.dataset.theme = data.name;
+        if (data.type === 'grapher:pause') document.body.dataset.playback = 'paused';
+        if (data.type === 'grapher:resume') document.body.dataset.playback = 'playing';
+      });
+      parent.postMessage({ type: 'grapher:ready' }, host);
+    </script>
+  </body>
+</html>
