@@ -9,10 +9,12 @@ export class SceneRunner {
   playing = true;
 
   private current: Scene | undefined;
+  private elapsed = 0;
 
   constructor(
     private readonly factories: readonly SceneFactory[],
-    private readonly onChange: (scene: Scene) => void = () => {},
+    private readonly onChange: (scene: Scene, index: number) => void = () => {},
+    private readonly rotationSeconds = Infinity,
   ) {}
 
   get scene(): Scene | undefined {
@@ -28,9 +30,15 @@ export class SceneRunner {
     this.current = scene;
     this.index = index;
     this.time = 0;
+    this.elapsed = 0;
     this.playing = true;
-    this.onChange(scene);
+    this.onChange(scene, index);
     return true;
+  }
+
+  next(): void {
+    const paused = !this.playing;
+    if (this.select((this.index + 1) % this.factories.length) && paused) this.still();
   }
 
   restart(): boolean {
@@ -65,8 +73,15 @@ export class SceneRunner {
 
   advance(dt: number): void {
     if (!this.current || !this.playing || !(dt >= 0)) return;
-    this.time += dt;
-    this.current.update(this.time, dt);
+    // A reduced-motion still can start well into the simulation, but gets a full turn.
+    this.elapsed += dt;
+    if (this.elapsed >= this.rotationSeconds) {
+      this.next();
+      return;
+    }
+    const step = dt * Math.max(1, (this.current.duration ?? 0) / this.rotationSeconds);
+    this.time += step;
+    this.current.update(this.time, step);
   }
 
   draw(grid: Grid): void {

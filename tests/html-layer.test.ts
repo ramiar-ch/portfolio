@@ -84,6 +84,18 @@ describe('plain-HTML content layer', () => {
     for (const value of expected) expect(page).toContain(value.startsWith('href=') ? value : escapeHtml(value));
   });
 
+  it('lands on a labelled About section with real navigation, bio and a decorative canvas', () => {
+    const about = page.slice(page.indexOf('<section id="about"'), page.indexOf('</section>'));
+    expect(page.indexOf('<section id="about"')).toBeLessThan(page.indexOf('<section id="projects"'));
+    expect(about).toContain('href="#about"');
+    expect(about).toContain('href="#projects"');
+    expect(about).toContain(`<h1>${content.name}</h1>`);
+    for (const paragraph of content.bio) expect(about).toContain(escapeHtml(paragraph));
+    expect(about).toContain('<canvas id="stage" aria-hidden="true">');
+    expect(about).toContain('<figcaption>');
+    expect(page).not.toMatch(/role="application"|<input|scene-menu|content-toggle/);
+  });
+
   it('contains every write-up in full under its own anchor', () => {
     for (const { id, source } of writeups) {
       expect(page).toContain(`<article id="${writeupAnchor(id)}"`);

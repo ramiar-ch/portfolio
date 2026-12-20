@@ -1,3 +1,4 @@
+import { animations } from '../../../content/content';
 import type { Preset } from '../grapher/preset';
 
 export const TAYLOR_TERMS = 8;
@@ -17,9 +18,7 @@ const counts = Array.from({ length: TAYLOR_TERMS }, (_, i) => i + 1);
 
 export const taylorSinPreset: Preset = {
   id: 'taylor-sin',
-  title: 'Taylor series of sin x',
-  description:
-    'The sine curve with its Taylor polynomials drawn over it one term at a time. Each added term makes the polynomial follow the curve further from the origin.',
+  ...animations.taylorSin,
   still: 5,
   expressions: [{ source: 'y = sin(x)' }],
   sequence: {

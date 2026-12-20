@@ -1,107 +1,69 @@
-import './style.css';
 import { banner } from 'virtual:banner';
-import { drawBanner, placeBanner, type CellRect } from './content/banner';
-import { writeupAnchor } from './content/html';
+import { fitBanner, widthOf } from './content/banner';
 import { AdaptiveQuality, baseColumns } from './core/adaptive';
 import { Grid } from './core/grid';
 import { Loop } from './core/loop';
-import { SceneRunner } from './core/runner';
-import { theme, themeVariables } from './core/theme';
+import { theme } from './core/theme';
 import { CanvasRenderer } from './render/canvas-renderer';
-import type { GridLayout, Renderer } from './render/renderer';
+import type { Renderer } from './render/renderer';
 import { scenes } from './scenes/registry';
-import { mountSceneAnnouncer } from './ui/a11y';
-import { mountContentPanel } from './ui/content-panel';
-import { mountPlayOverlay, watchReducedMotion } from './ui/reduced-motion';
-import { mountSceneMenu } from './ui/scene-menu';
+import { mountPlayback } from './ui/playback';
 
-function applyTheme(root: HTMLElement): void {
-  for (const [name, value] of Object.entries(themeVariables())) root.style.setProperty(name, value);
+function mountBanner(host: HTMLElement): void {
+  const art = document.createElement('pre');
+  host.append(art);
+  let previousWidth = 0;
+  const observer = new ResizeObserver(() => {
+    const width = host.clientWidth;
+    if (width === previousWidth) return;
+    previousWidth = width;
+    const lines = fitBanner(banner, Math.floor(width / 5)) ?? [];
+    art.textContent = lines.join('\n');
+    // JetBrains Mono advances 0.6 em per glyph. Leave room for subpixel rounding.
+    const size = Math.min(20, width / (Math.max(1, widthOf(lines)) * 0.61));
+    art.style.setProperty('--banner-size', `${size}px`);
+  });
+  observer.observe(host);
 }
 
-function boot(): void {
-  const canvas = document.querySelector<HTMLCanvasElement>('#stage');
-  const ui = document.querySelector<HTMLElement>('#ui');
-  if (!canvas || !ui || scenes.length === 0) return;
-  applyTheme(document.documentElement);
+function mountAbout(about: HTMLElement): void {
+  mountBanner(about.querySelector<HTMLElement>('.name-banner')!);
+  const figure = about.querySelector<HTMLElement>('.animation')!;
+  const canvas = figure.querySelector<HTMLCanvasElement>('#stage')!;
+  if (scenes.length === 0) return;
 
+  const runner = mountPlayback(figure, scenes, schedule);
   const renderer: Renderer = new CanvasRenderer(canvas);
   const grid = new Grid(0, 0);
   const debug = new URLSearchParams(location.search).has('debug');
+  canvas.classList.toggle('debug', debug);
   const targetFps = matchMedia('(pointer: coarse)').matches ? 30 : 60;
   const adaptive = new AdaptiveQuality({ targetFps });
-  let needsResize = false;
-  let layout: GridLayout;
+  let needsResize = true;
+  let visible = false;
 
-  const resize = (): void => {
-    layout = renderer.resize(adaptive.columns(baseColumns(window.innerWidth)));
-    grid.resize(layout.cols, layout.rows);
-    grid.cellAspect = layout.cellHeight / layout.cellWidth;
-    needsResize = false;
-  };
-  resize();
-
-  const runner = new SceneRunner(scenes, mountSceneAnnouncer(canvas, ui));
-  const items = scenes.map((create) => {
-    const { id, title } = create();
-    return { id, title, writeup: document.getElementById(writeupAnchor(id)) !== null };
-  });
-  const refresh = (): void => {
-    menu.update(runner.index, runner.playing);
-    overlay.update(reducedMotion() && !runner.playing);
-  };
-  const show = (index: number): void => {
-    if (runner.select(index) && reducedMotion()) runner.still();
-    refresh();
-  };
-  const menu = mountSceneMenu(ui, items, {
-    select: show,
-    toggle: () => {
-      runner.toggle();
-      refresh();
-    },
-    restart: () => show(runner.index),
-    writeup: (index) => {
-      const id = items[index]?.id;
-      if (id !== undefined) content?.open(writeupAnchor(id));
-    },
-  });
-  const overlay = mountPlayOverlay(ui, () => {
-    runner.play();
-    refresh();
-  });
-  const reducedMotion = watchReducedMotion((reduced) => {
-    if (reduced) runner.pause();
-    else runner.play();
-    refresh();
-  });
-  show(0);
-
-  const toCells = (rect: DOMRect): CellRect => ({
-    left: rect.left / layout.cellWidth,
-    right: rect.right / layout.cellWidth,
-    top: (rect.top - layout.offsetY) / layout.cellHeight,
-    bottom: (rect.bottom - layout.offsetY) / layout.cellHeight,
-  });
-  const drawLandingBanner = (): void => {
-    if (runner.index !== 0) return;
-    const placement = placeBanner(banner, grid.width, grid.height, [toCells(menu.bounds())]);
-    if (placement) drawBanner(grid, placement);
+  const draw = (): void => {
+    if (needsResize) {
+      // Leave enough rows for the Galton board even on a short phone screen.
+      const layout = renderer.resize(adaptive.columns(baseColumns(canvas.clientWidth)), 24);
+      grid.resize(layout.cols, layout.rows);
+      grid.cellAspect = layout.cellHeight / layout.cellWidth;
+      needsResize = false;
+    }
+    grid.clear();
+    runner.draw(grid);
+    if (debug) {
+      const text = `${loop.fps.toFixed(0)} fps · ${loop.workMs.toFixed(1)} ms · ${grid.width}×${grid.height}`;
+      grid.text(Math.max(0, Math.floor((grid.width - text.length) / 2)), grid.height - 1, text, 'fg');
+    }
+    renderer.draw(grid);
   };
 
   const loop = new Loop(
     ({ dt, fps, workMs }) => {
       if (adaptive.sample(fps, workMs, dt)) needsResize = true;
-      if (needsResize) resize();
       runner.advance(dt);
-      grid.clear();
-      runner.draw(grid);
-      drawLandingBanner();
-      if (debug) {
-        const text = `${fps.toFixed(0)} fps · ${workMs.toFixed(1)} ms · ${grid.width}×${grid.height}`;
-        grid.text(Math.max(0, Math.floor((grid.width - text.length) / 2)), grid.height - 1, text, 'grid');
-      }
-      renderer.draw(grid);
+      draw();
     },
     {
       request: (callback) => requestAnimationFrame(callback),
@@ -109,26 +71,30 @@ function boot(): void {
     },
   );
 
-  const invalidate = (): void => {
-    needsResize = true;
-  };
-  window.addEventListener('resize', invalidate);
-  window.visualViewport?.addEventListener('resize', invalidate);
-  document.fonts.load(`16px ${theme.fonts.canvas}`).then(invalidate, invalidate);
-
-  const layer = document.querySelector<HTMLElement>('#content');
-  const content = layer ? mountContentPanel(ui, layer, [canvas, ui], () => schedule()) : undefined;
-
-  const schedule = (): void => {
-    if (document.hidden || content?.isOpen) {
+  function schedule(): void {
+    if (document.hidden || !visible) {
       loop.stop();
-    } else {
+    } else if (!runner.playing) {
+      loop.stop();
+      draw();
+    } else if (!loop.running) {
       adaptive.reset();
       loop.start();
     }
+  }
+
+  const invalidate = (): void => {
+    needsResize = true;
+    schedule();
   };
+  new ResizeObserver(invalidate).observe(canvas);
+  document.fonts.load(`16px ${theme.fonts.canvas}`).then(invalidate, invalidate);
   document.addEventListener('visibilitychange', schedule);
-  schedule();
+  new IntersectionObserver((entries) => {
+    visible = entries[entries.length - 1]!.intersectionRatio > 0;
+    schedule();
+  }, { threshold: 0.001 }).observe(about);
 }
 
-boot();
+const about = document.getElementById('about');
+if (about) mountAbout(about);

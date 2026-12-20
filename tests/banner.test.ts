@@ -1,8 +1,7 @@
 import { banner } from 'virtual:banner';
 import { describe, expect, it } from 'vitest';
 import { content } from '../content/content';
-import { bannerVariants, drawBanner, placeBanner, type BannerArt, type CellRect } from '../src/content/banner';
-import { Grid } from '../src/core/grid';
+import { bannerVariants, fitBanner, stackWords, type BannerArt } from '../src/content/banner';
 
 const width = (lines: readonly string[]): number => Math.max(...lines.map((line) => line.length));
 
@@ -32,53 +31,38 @@ describe('name banner', () => {
     }
   });
 
-  it('uses the full banner on a desktop grid, centred between the panels', () => {
-    const obstacles: CellRect[] = [
-      { left: 1.8, top: 0.6, right: 53.2, bottom: 20 },
-      { left: 190.5, top: 0.6, right: 218.2, bottom: 2.1 },
-    ];
-    const placement = placeBanner(banner, 220, 69, obstacles)!;
-    expect(placement.lines).toEqual(variants[0]);
-    expect(placement.y).toBe(1);
-    expect(placement.x).toBeGreaterThanOrEqual(55);
-    expect(placement.x + width(placement.lines)).toBeLessThanOrEqual(189);
-    const slack = 190 - 54 - width(placement.lines);
-    expect(Math.abs(placement.x - 54 - slack / 2)).toBeLessThanOrEqual(1);
+  it('centres each word independently without breaking the alignment of its rows', () => {
+    expect(stackWords([['AA', ' A'], ['BBBBBB'], ['CCCCC']])).toEqual(['  AA', '   A', 'BBBBBB', 'CCCCC']);
+    const stacked = variants[1]!;
+    expect(stacked[1]!.indexOf('|')).toBe(11);
+    expect(width(stacked.slice(0, 6)) + 10).toBe(width(stacked));
   });
 
-  it('falls back to narrower variants as the grid narrows, down to the plain name on a phone', () => {
-    expect(placeBanner(banner, 220, 69)!.lines).toEqual(variants[0]);
-    expect(placeBanner(banner, 80, 50)!.lines).toEqual(variants[1]);
-    expect(placeBanner(banner, 40, 43)!.lines).toEqual(variants[2]);
-    expect(placeBanner(banner, 12, 43)!.lines).toEqual(variants[3]);
-    expect(placeBanner(banner, 6, 43)).toBeUndefined();
-    for (const cols of [220, 150, 100, 80, 60, 40]) {
-      const placement = placeBanner(banner, cols, 40)!;
-      expect(placement.x).toBeGreaterThanOrEqual(1);
-      expect(placement.x + width(placement.lines)).toBeLessThanOrEqual(cols - 1);
+  it('uses the widest complete banner that fits, independently of the animation grid', () => {
+    expect(fitBanner(banner, 220)).toEqual(variants[0]);
+    expect(fitBanner(banner, 80)).toEqual(variants[1]);
+    expect(fitBanner(banner, 40)).toEqual(variants[2]);
+    expect(fitBanner(banner, 12)).toEqual(variants[3]);
+    expect(fitBanner(banner, 6)).toBeUndefined();
+    for (const [i, lines] of variants.entries()) {
+      expect(fitBanner(banner, width(lines))).toEqual(lines);
+      expect(fitBanner(banner, width(lines) - 1)).toEqual(variants[i + 1]);
     }
   });
 
-  it('moves below an obstacle that leaves no room beside it, and gives up rather than sit mid-screen', () => {
-    const bar: CellRect = { left: 0, top: 0, right: 40, bottom: 3 };
-    expect(placeBanner(banner, 40, 43, [bar])).toMatchObject({ lines: variants[2], y: 4 });
-    const tall: CellRect = { left: 0, top: 0, right: 40, bottom: 30 };
-    expect(placeBanner(banner, 40, 43, [tall])).toBeUndefined();
-    expect(placeBanner(banner, 40, 4)).toMatchObject({ lines: variants[2] });
-    expect(placeBanner(banner, 40, 2)).toBeUndefined();
+  it('keeps the desktop and phone layouts stable when switching back and forth', () => {
+    for (const cols of [220, 150, 100, 80, 60, 40, 60, 100, 220]) {
+      const lines = fitBanner(banner, cols)!;
+      expect(width(lines)).toBeLessThanOrEqual(cols);
+      expect(lines).toEqual(variants.find((variant) => width(variant) <= cols));
+    }
   });
 
-  it('draws an opaque block so the scene does not show through the letters', () => {
+  it('preserves internal blank rows and the literal ASCII glyphs for the text layer', () => {
     const art: BannerArt = { name: 'A B', variants: [['/\\ |_)', '', '~~']] };
-    const grid = new Grid(12, 6);
-    for (let y = 0; y < 6; y++) grid.text(0, y, '############', 'accent');
-    const placement = placeBanner(art, 12, 6)!;
-    expect(placement).toMatchObject({ x: 3, y: 1 });
-    drawBanner(grid, placement);
-    expect(grid.toString()).toBe(
-      ['##        ##', '## /\\ |_) ##', '##        ##', '## ~~     ##', '##        ##', '############'].join('\n'),
-    );
-    expect(grid.get(3, 1)).toEqual({ char: '/', style: 'fg' });
-    expect(grid.get(0, 0)).toEqual({ char: '#', style: 'accent' });
+    expect(fitBanner(art, 12)?.join('\n')).toBe('/\\ |_)\n\n~~');
+    expect(fitBanner(art, 5)).toEqual(['A B']);
+    expect(fitBanner(art, 1)).toEqual(['A', 'B']);
+    expect(fitBanner(art, 0)).toBeUndefined();
   });
 });

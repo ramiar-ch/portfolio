@@ -122,6 +122,7 @@ describe('scene descriptions', () => {
       expect(description.length, scene.id).toBeGreaterThanOrEqual(40);
       expect(description.length, scene.id).toBeLessThanOrEqual(260);
       expect(description, scene.id).toMatch(/^[A-Z].*\.$/);
+      expect(description.split(/(?<=[.!?])\s+/).length, scene.id).toBeLessThanOrEqual(2);
     }
     expect(new Set(listed.map((scene) => scene.description)).size).toBe(listed.length);
   });

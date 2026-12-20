@@ -1,3 +1,4 @@
+import { animations } from '../../../content/content';
 import type { Preset } from '../grapher/preset';
 
 export const FOURIER_HARMONICS = 15;
@@ -13,9 +14,7 @@ const counts = Array.from({ length: FOURIER_HARMONICS }, (_, i) => i + 1);
 
 export const fourierSquarePreset: Preset = {
   id: 'fourier-square',
-  title: 'Fourier square wave',
-  description:
-    'A square wave with partial sums of its Fourier series drawn over it, one odd harmonic at a time. The sums close in on the square wave but keep overshooting at each jump, the Gibbs phenomenon.',
+  ...animations.fourierSquare,
   still: 6.5,
   expressions: [{ source: SQUARE_WAVE }],
   sequence: {

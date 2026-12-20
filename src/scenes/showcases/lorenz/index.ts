@@ -1,3 +1,4 @@
+import { animations } from '../../../../content/content';
 import type { Grid } from '../../../core/grid';
 import { theme } from '../../../core/theme';
 import { fitCamera, viewOf, type View } from '../../../math/view';
@@ -36,9 +37,7 @@ export function createLorenzScene(): Scene {
 
   return {
     id: 'lorenz',
-    title: 'Lorenz attractor',
-    description:
-      'A trajectory of the Lorenz system, a butterfly-shaped tangle of two lobes that never repeats, slowly rotating. Denser characters mark where the trajectory passes most often.',
+    ...animations.lorenz,
     stillTime: 0,
     init() {
       for (let i = 0; i < TRANSIENT; i++) state = rk4Step(state, STEP);
