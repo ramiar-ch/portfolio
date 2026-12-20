@@ -6,9 +6,8 @@ import { scenes } from '../src/scenes/registry';
 describe('scene registry', () => {
   const listed = scenes.map((create) => create());
 
-  it('lists the grapher, the five presets and the three showcases', () => {
+  it('lists only the five presets and the three showcases', () => {
     expect(listed.map((scene) => scene.id)).toEqual([
-      'grapher',
       'travelling-wave',
       'lissajous',
       'rose',
@@ -20,6 +19,12 @@ describe('scene registry', () => {
     ]);
     for (const scene of listed) expect(scene.title.length).toBeGreaterThan(0);
     expect(new Set(listed.map((scene) => scene.title)).size).toBe(listed.length);
+  });
+
+  it('does not expose interactive view controls on any scene', () => {
+    for (const scene of listed) {
+      for (const control of ['pan', 'zoom', 'resetView']) expect(scene, scene.id).not.toHaveProperty(control);
+    }
   });
 
   it('runs every scene through the runner on phone and desktop grids', () => {

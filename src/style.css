@@ -29,16 +29,10 @@ body {
   width: 100vw;
   height: 100vh;
   height: 100dvh;
-  touch-action: none;
 }
 
 html:not(.js) #stage {
   display: none;
-}
-
-#stage:focus-visible {
-  outline: 2px solid var(--fg);
-  outline-offset: -2px;
 }
 
 .visually-hidden {
@@ -51,12 +45,4 @@ html:not(.js) #stage {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
-}
-
-#stage.pannable {
-  cursor: grab;
-}
-
-#stage.pannable.dragging {
-  cursor: grabbing;
 }

@@ -35,7 +35,3 @@ export function layoutGrid(
     offsetY: Math.floor((viewHeight - rows * cellHeight) / 2),
   };
 }
-
-export function cellAt(layout: GridLayout, px: number, py: number): { x: number; y: number } {
-  return { x: px / layout.cellWidth, y: (py - layout.offsetY) / layout.cellHeight };
-}

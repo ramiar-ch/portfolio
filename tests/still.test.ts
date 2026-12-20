@@ -4,7 +4,7 @@ import { SceneRunner } from '../src/core/runner';
 import { scenes } from '../src/scenes/registry';
 import type { Scene } from '../src/scenes/scene';
 import { NORMAL_AFTER } from '../src/scenes/showcases/galton';
-import { KEY_HINT, sceneLabel } from '../src/ui/a11y';
+import { sceneLabel } from '../src/ui/a11y';
 
 function frame(runner: SceneRunner, width = 120, height = 50): Grid {
   const grid = new Grid(width, height);
@@ -126,10 +126,12 @@ describe('scene descriptions', () => {
     expect(new Set(listed.map((scene) => scene.description)).size).toBe(listed.length);
   });
 
-  it('labels the canvas with the title, the description and the keys when interactive', () => {
-    const lorenz = listed.find((scene) => scene.id === 'lorenz')!;
-    expect(sceneLabel(lorenz, false)).toBe(`Lorenz attractor. ${lorenz.description}`);
-    expect(sceneLabel(listed[0]!, true)).toBe(`Grapher. ${listed[0]!.description} ${KEY_HINT}`);
-    expect(sceneLabel({ title: 'Plain' }, false)).toBe('Plain.');
+  it('labels each animation without announcing controls that no longer exist', () => {
+    expect(sceneLabel(listed[0]!)).toBe(`Travelling wave. ${listed[0]!.description}`);
+    for (const scene of listed) {
+      expect(sceneLabel(scene)).toBe(`${scene.title}. ${scene.description}`);
+      expect(sceneLabel(scene)).not.toMatch(/arrow keys|zoom|sliders|type equations/i);
+    }
+    expect(sceneLabel({ title: 'Plain' })).toBe('Plain.');
   });
 });

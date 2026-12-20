@@ -1,8 +1,5 @@
 import './scene-menu.css';
 
-// Provisional chrome: navigation between the grapher, presets and showcases is an open decision in SPEC.md.
-// Everything about it lives in this file and scene-menu.css so it can be replaced wholesale.
-
 export interface SceneMenuItem {
   id: string;
   title: string;

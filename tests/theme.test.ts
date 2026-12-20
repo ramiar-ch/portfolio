@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Grid } from '../src/core/grid';
 import { styleColor, theme } from '../src/core/theme';
-import { createGrapherScene, displayExpression, INITIAL_EXPRESSION } from '../src/scenes/grapher';
+import { createGrapherScene, displayExpression } from '../src/scenes/grapher';
+import { travellingWave } from '../src/scenes/presets/travelling-wave';
 
 describe('theme', () => {
   it('maps each style to its colour token', () => {
@@ -17,7 +18,7 @@ describe('theme', () => {
 
 describe('grapher scene', () => {
   it('draws the selected curve in the accent style and its label in the grid style', () => {
-    const scene = createGrapherScene();
+    const scene = createGrapherScene(travellingWave);
     scene.init();
     scene.update(0.5, 0.016);
     const grid = new Grid(80, 30);
@@ -37,7 +38,7 @@ describe('grapher scene', () => {
       }
     }
     expect(accented).toBeGreaterThan(grid.width);
-    const label = displayExpression(INITIAL_EXPRESSION);
+    const label = displayExpression(travellingWave.expressions[0]!.source);
     const start = grid.width - label.length - 2;
     const row = grid.height - 2;
     expect(grid.toString().split('\n')[row]?.slice(start, start + label.length)).toBe(label);
