@@ -100,13 +100,15 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
     about(content),
     section('projects', 'Projects', content.projects.map(renderProject).join('\n')),
     section('experience', 'Experience', experience.join('\n')),
+  ];
+  if (articles.length > 0) sections.push(section('writeups', 'Maths write-ups', articles.join('\n')));
+  sections.push(
     section(
       'contact',
       'Contact',
       `<ul class="contact">${links.map(([label, link]) => `<li>${label}: ${anchor(link)}</li>`).join('')}</ul>`,
     ),
-  ];
-  if (articles.length > 0) sections.push(section('writeups', 'Maths write-ups', articles.join('\n')));
+  );
   return `<main id="content" class="content" aria-label="Portfolio">\n${sections.join('\n')}\n</main>`;
 }
 

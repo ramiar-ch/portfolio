@@ -63,12 +63,6 @@ a:hover {
   padding-block: clamp(2.5rem, 6vw, 5rem);
 }
 
-/* Keep the deferred sections' placeholder data out of the scrollable page. */
-#experience,
-#contact {
-  display: none;
-}
-
 .content section:focus,
 .writeup:focus {
   outline: none;
