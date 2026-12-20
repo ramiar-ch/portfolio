@@ -13,6 +13,7 @@ const foreground = '#2B2B2B';
 const accent: string | null = '#B03A2E';
 
 export const theme = {
+  name: 'paper',
   colors: {
     background,
     foreground,

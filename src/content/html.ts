@@ -1,4 +1,5 @@
 import { escapeHtml, renderMarkdown, safeHref } from './markdown.ts';
+import { renderProject } from './project.ts';
 import type { Content, Link } from './schema.ts';
 
 export interface Writeup {
@@ -80,17 +81,6 @@ function about({ name, tagline, bio }: Content): string {
 
 export function renderContent(content: Content, writeups: readonly Writeup[]): string {
   const { contact } = content;
-  const projects = content.projects.map(
-    (project) =>
-      `<article class="entry">\n<h3>${text(project.title)}</h3>\n<p class="entry-meta">${project.year}</p>\n<p>${text(project.summary)}</p>` +
-      (project.tags.length > 0
-        ? `\n<ul class="tags" aria-label="Tags">${project.tags.map((tag) => `<li>${text(tag)}</li>`).join('')}</ul>`
-        : '') +
-      (project.links.length > 0
-        ? `\n<ul class="links">${project.links.map((link) => `<li>${anchor(link)}</li>`).join('')}</ul>`
-        : '') +
-      '\n</article>',
-  );
   const experience = content.experience.map(
     (entry) =>
       `<article class="entry">\n<h3>${text(entry.role)}</h3>\n<p class="entry-meta">${text(entry.organisation)} · ${text(entry.dates)}</p>\n<p>${text(entry.summary)}</p>\n</article>`,
@@ -108,7 +98,7 @@ export function renderContent(content: Content, writeups: readonly Writeup[]): s
 
   const sections = [
     about(content),
-    section('projects', 'Projects', projects.join('\n')),
+    section('projects', 'Projects', content.projects.map(renderProject).join('\n')),
     section('experience', 'Experience', experience.join('\n')),
     section(
       'contact',

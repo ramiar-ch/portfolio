@@ -8,6 +8,7 @@ import { CanvasRenderer } from './render/canvas-renderer';
 import type { Renderer } from './render/renderer';
 import { scenes } from './scenes/registry';
 import { mountPlayback } from './ui/playback';
+import { mountProjects } from './ui/projects';
 
 function mountBanner(host: HTMLElement): void {
   const art = document.createElement('pre');
@@ -98,3 +99,6 @@ function mountAbout(about: HTMLElement): void {
 
 const about = document.getElementById('about');
 if (about) mountAbout(about);
+
+const projects = document.getElementById('projects');
+if (projects) mountProjects(projects);

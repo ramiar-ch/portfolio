@@ -13,7 +13,7 @@ import {
   type Writeup,
 } from '../src/content/html';
 import { escapeHtml, markdownTitle } from '../src/content/markdown';
-import type { Content } from '../src/content/schema';
+import { validateContent, type Content } from '../src/content/schema';
 import { themeVariables } from '../src/core/theme';
 import { scenes } from '../src/scenes/registry';
 
@@ -73,8 +73,10 @@ describe('plain-HTML content layer', () => {
       content.name,
       content.tagline,
       ...content.bio,
-      ...content.projects.flatMap((project) => [project.title, project.summary, String(project.year), ...project.tags]),
-      ...content.projects.flatMap((project) => project.links.flatMap((link) => [link.label, `href="${link.href}"`])),
+      ...content.projects.flatMap((project) => [
+        project.title, project.description, ...project.tags,
+        `href="${escapeHtml(project.repoUrl)}"`, `href="${escapeHtml(project.liveUrl)}"`,
+      ]),
       ...content.experience.flatMap((entry) => [entry.role, entry.organisation, entry.dates, entry.summary]),
       `href="mailto:${content.contact.email}"`,
       `href="${content.contact.github}"`,
@@ -82,6 +84,23 @@ describe('plain-HTML content layer', () => {
       `href="${content.contact.cv}"`,
     ];
     for (const value of expected) expect(page).toContain(value.startsWith('href=') ? value : escapeHtml(value));
+  });
+
+  it('renders project previews as literal text and keeps projects without demos usable', () => {
+    const first = content.projects[0]!;
+    const other = { ...first, id: 'another', title: 'Another project', demo: undefined };
+    const data = { ...content, projects: [first, other] };
+    expect(validateContent(data)).toEqual([]);
+    const body = renderContent(data, []);
+    expect(body).toContain(escapeHtml(first.demo!.previewAscii));
+    expect(body).not.toContain('<iframe');
+    expect(body.match(/Run demo/g)).toHaveLength(1);
+    const card = body.slice(body.indexOf('id="project-another"')).split('</article>')[0]!;
+    expect(card).toContain(other.title);
+    expect(card).toContain('Demo coming soon');
+    expect(card).not.toContain('data-demo-src');
+    expect(card).toContain(`href="${other.repoUrl}"`);
+    expect(card).toContain(`href="${other.liveUrl}"`);
   });
 
   it('lands on a labelled About section with real navigation, bio and a decorative canvas', () => {
@@ -117,7 +136,8 @@ describe('plain-HTML content layer', () => {
       expect(body).toContain(`<section id="${id}" aria-labelledby="${id}-heading"`);
       expect(body).toContain(`<h2 id="${id}-heading">`);
     }
-    expect(body.match(/<article class="entry">/g)).toHaveLength(content.projects.length + content.experience.length);
+    expect(body.match(/<article class="project" /g)).toHaveLength(content.projects.length);
+    expect(body.match(/<article class="entry">/g)).toHaveLength(content.experience.length);
     expect(body).not.toMatch(/<h[56]/);
   });
 
@@ -161,12 +181,28 @@ describe('plain-HTML content layer', () => {
       ...content,
       name: '<img src=x onerror=alert(1)>',
       bio: ['a & b < c'],
-      projects: [{ title: '"quoted"', summary: 's', tags: ['<t>'], links: [{ label: 'bad', href: 'javascript:alert(1)' }], year: 2026 }],
+      projects: [
+        {
+          ...content.projects[0]!,
+          id: 'a"><script>',
+          title: '"quoted"',
+          description: '<script>bad</script>',
+          tags: ['<t>'],
+          repoUrl: 'javascript:alert(1)',
+          liveUrl: 'javascript:alert(1)',
+          demo: { type: 'iframe', src: 'javascript:alert(1)', previewAscii: 'x' },
+        },
+        {
+          ...content.projects[0]!,
+          demo: { type: 'iframe', src: 'https://example.org', previewAscii: '</pre><img src=x>' },
+        },
+      ],
     };
     const body = renderContent(hostile, [{ id: 'x"><script>', source: '# <script>alert(1)</script>' }]);
     expect(body).not.toContain('<img');
     expect(body).not.toContain('<script');
     expect(body).not.toContain('javascript:');
+    expect(body).toContain('&lt;/pre&gt;&lt;img src=x&gt;');
     expect(body).toContain('a &amp; b &lt; c');
     expect(body).toContain('&quot;quoted&quot;');
   });
