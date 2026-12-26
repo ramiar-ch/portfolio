@@ -1,8 +1,21 @@
 import js from '@eslint/js';
-import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
-  { ignores: ['dist', 'node_modules', 'playwright-report', 'test-results'] },
+const readonly = (names) => Object.fromEntries(names.map((name) => [name, 'readonly']));
+
+export default [
+  { ignores: ['dist/', 'mockups/', 'test-results/', 'playwright-report/'] },
   js.configs.recommended,
-  ...tseslint.configs.recommended,
-);
+  {
+    files: ['static/**/*.js', 'e2e/**/*.js'],
+    languageOptions: {
+      globals: readonly([
+        'window', 'document', 'location', 'console', 'URLSearchParams', 'ResizeObserver',
+        'IntersectionObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLCanvasElement',
+      ]),
+    },
+  },
+  {
+    files: ['*.mjs'],
+    languageOptions: { globals: readonly(['process', 'console', 'URL']) },
+  },
+];

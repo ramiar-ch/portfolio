@@ -1,28 +1,15 @@
-# Agent rules
+# Portfolio v2
 
-- Do not add Co-Authored-By trailers or any Devin/AI attribution to commit messages, PR descriptions, or code.
+Static site modelled on patrickcollison.com. No runtime dependencies; ESLint, TypeScript, Playwright and KaTeX are dev-only.
 
-# Rules for every session
-- SPEC.md is the source of truth. Read it fully before doing anything.
-- Work only on the phase you are asked to run. Never start the next phase.
-- Never decide anything in SPEC.md "Open decisions". Use the placeholder and flag it.
-- No new dependencies without asking. Never use math.js, eval or new Function.
-- Never delete, skip or weaken a test to make CI pass. If a test fails, fix the code or ask.
-- Work on a branch named phase-N and open one pull request per phase.
-- If anything in SPEC.md is ambiguous or contradictory, stop and ask instead of guessing.
-
-# Commands
-- `npm run dev`: local dev server (site is served under `/portfolio/`).
-- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`: all four must pass before a PR; CI runs the same.
-- `npm run preview`: serve the production build. Add `?debug` to the URL for the FPS and grid-size readout.
-- README.md covers setup, editing content, adding or removing a scene and the architecture; keep it in step with the code.
-
-# Performance checks
-- Chrome DevTools → Performance → CPU: 4× slowdown stands in for a mid-range laptop (60 fps target); device mode plus 6× for a phone (30 fps target). Read the result from `?debug`.
-- Safari caps `requestAnimationFrame` at 30 fps in Low Power Mode. `AdaptiveQuality` only coarsens when the frame's own work fills a real share of the frame, so a capped but idle browser keeps the full grid.
-- The canvas renderer redraws only changed cells (`src/render/frame-diff.ts`) from a glyph atlas; a scene that rewrites every cell every frame gives that saving up.
-
-# Content
-- All copy lives in `content/content.ts` and `content/writeups/<scene-id>.md`. The plugin in `vite.config.ts` renders it into `index.html` at the `<!--content:head-->` and `<!--content:body-->` markers and builds the name banner with figlet (`virtual:banner`).
-- `node.d.ts` declares the few Node functions `vite.config.ts` uses; `@types/node` is not installed.
-- To check reduced motion: Chrome DevTools → Rendering → "Emulate CSS prefers-reduced-motion".
+- `npm run dev`: serve at http://localhost:3000 (set `PORT` to change). Pages and static files are read per request, so refresh to see edits; restart after changing `site.mjs`, `layout.mjs` or `latex.mjs`.
+- `npm run build`: write the site to `dist/`.
+- `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` must all pass. Run `npx playwright install chromium` once before the e2e tests.
+- `static/attractor/`: the About figure. `figure.js` is the page wiring; do not change the shader maths or performance code in the other files. Mask the canvas in screenshot tests.
+- `static/orbit/`: the Experience figure, in the same `.attractor-figure` markup as About.
+- LaTeX works in any page: `\(...\)` inline, `\[...\]` displayed. `latex.mjs` converts it to MathML with KaTeX (dev-only) at build time; invalid LaTeX fails the build.
+- `static/fourier/`: the square wave figure on Mathematics.
+- To add a page, create `pages/<slug>.html` (content only) and add it to `menu` in `site.mjs`.
+- Links are relative and extensionless, so the site works under a subpath but the host must serve `/about` from `about.html` (GitHub Pages does).
+- Branches: work on `v2`. `v1` (tag `v1.0`) is the old ASCII portfolio; leave it alone. Pushing to `main` deploys to https://ramiar-ch.github.io/portfolio/, so only merge `v2` into it when asked.
+- Do not add AI attribution or Co-Authored-By trailers to commits, PRs or code.

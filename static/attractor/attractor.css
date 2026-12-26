@@ -1,0 +1,20 @@
+/* Attractor background canvas. Size it with its container: the canvas fills it. */
+.attractor {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none; /* decorative: never blocks clicks or text selection */
+  opacity: 0;
+  transition: opacity 700ms ease-out;
+}
+
+/* Added by attractor.js once the first frame is drawn, so it fades in instead of popping. */
+.attractor.is-ready {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .attractor {
+    transition: none;
+  }
+}

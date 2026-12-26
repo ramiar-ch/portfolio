@@ -1,0 +1,163 @@
+body {
+  font-family: Helvetica, Arial, sans-serif;
+  font-size: 13px;
+}
+
+#menu {
+  float: right;
+  margin-top: 30px;
+  margin-right: 20px;
+  text-align: right;
+  width: 150px;
+  font-family: "Myriad Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+#menu .title {
+  color: #000;
+  text-decoration: none;
+}
+
+#menu ul {
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+}
+
+#menu li a {
+  display: inline-block;
+  color: #0864c7;
+}
+
+#left {
+  height: 1px;
+  float: left;
+  overflow: hidden;
+  width: 200px;
+}
+
+#content {
+  margin-top: 15px;
+  float: left;
+  width: 500px;
+}
+
+#content h1, #content h2, #content h3 {
+  font-family: "Myriad Pro", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  margin: 0;
+}
+
+#content h2 {
+  margin-top: 2em;
+}
+
+#content .byline, #content .byline a, #content .note {
+  font-size: 10px;
+  color: #aaa;
+}
+
+#content a, #content a:visited {
+  color: #0864c7;
+}
+
+#content p, #content ul {
+  color: #333;
+  line-height: 18px;
+}
+
+#content p.notop {
+  margin-top: 0;
+}
+
+#content li {
+  margin-bottom: 0.7em;
+}
+
+#content img {
+  max-width: 100%;
+}
+
+#content .thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 2em;
+}
+
+#content .thumbs img {
+  height: 100px;
+  width: auto;
+  display: block;
+}
+
+.attractor-figure {
+  margin: 0 0 1.5rem;
+}
+
+.attractor-frame {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+
+.attractor-frame .attractor {
+  width: 125%;
+  height: 125%;
+  margin: 0 -12.5%;
+  transform: translateY(-10%);
+}
+
+@media (scripting: none) {
+  .attractor-figure {
+    display: none;
+  }
+}
+
+math {
+  font-family: "STIX Two Math", "Cambria Math", "Latin Modern Math", "Noto Sans Math", math;
+  font-size: 1.15em;
+}
+
+#content h2 + h3, #content h2 + .post {
+  margin-top: 1em;
+}
+
+#content .equation {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0;
+}
+
+#content summary {
+  color: #0864c7;
+  cursor: pointer;
+}
+
+.post + .post {
+  margin-top: 50px;
+}
+
+sup, sub {
+  vertical-align: baseline;
+  position: relative;
+  top: -0.4em;
+}
+
+sub {
+  top: 0.4em;
+}
+
+@media (max-width: 900px) {
+  #left {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  #content {
+    clear: both;
+    float: none;
+    width: auto;
+    max-width: 500px;
+    padding-top: 15px;
+  }
+}

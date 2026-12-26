@@ -1,0 +1,57 @@
+<h1>Mathematics</h1>
+
+<p>[A line or two about the page.] <a href="#notes">Notes</a>, <a href="#problems">problems</a>, <a href="#results">results</a> and <a href="#figures">figures</a>.</p>
+
+<h2 id="notes">Notes</h2>
+
+<div class="post" id="first-note">
+<h3><a href="#first-note">[Note title]</a></h3>
+<span class="byline">YYYY-MM-DD</span>
+<p>[Note text, with inline maths such as \(e^{i\pi} + 1 = 0\) and displayed equations:]</p>
+<p>\[ \int_{-\infty}^{\infty} e^{-x^2} \, dx = \sqrt{\pi} \]</p>
+</div>
+
+<h2 id="problems">Problems</h2>
+
+<ul>
+  <li>
+    <p><b>[Problem.]</b> [Statement, and where it comes from.]</p>
+    <details>
+      <summary>Solution</summary>
+      <p>[Worked solution.]</p>
+    </details>
+  </li>
+  <li>
+    <p><b>[Problem.]</b> [Statement, and where it comes from.]</p>
+    <details>
+      <summary>Solution</summary>
+      <p>[Worked solution.]</p>
+    </details>
+  </li>
+</ul>
+
+<h2 id="results">Results I like</h2>
+
+<ul>
+  <li><b>[Theorem].</b> [Statement, and a sentence or two on why.]</li>
+  <li><b>[Theorem].</b> [Statement, and a sentence or two on why.]</li>
+</ul>
+
+<h2 id="figures">Figures</h2>
+
+<h3 id="square-wave"><a href="#square-wave">Square wave</a></h3>
+
+<p>The first \(n\) terms of the Fourier series of a square wave:</p>
+
+<p>\[ S_n(x) = \frac{4}{\pi} \sum_{k=1}^{n} \frac{\sin((2k-1)x)}{2k-1} \]</p>
+
+<figure class="fourier-figure">
+  <svg viewBox="0 0 500 220" role="img" aria-label="Partial Fourier sum plotted over a square wave">
+    <path class="axis" d="M0 110H500"/>
+    <path class="target" d="M0 180H250V40H500"/>
+    <path class="sum"/>
+  </svg>
+  <label>\(n\) = <output>5</output> <input type="range" min="1" max="50" value="5"></label>
+</figure>
+
+<p>Adding terms narrows the overshoot beside each jump but does not remove it. Its height tends to about 9% of the jump. This is the Gibbs phenomenon.</p>
