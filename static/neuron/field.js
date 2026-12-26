@@ -1,7 +1,6 @@
 // @ts-check
 // The two-neuron map in https://www.shadertoy.com/view/XsBcDy, as pure functions
 // with no DOM or WebGL.
-// Author: TODO, add the name shown on that page.
 // Shadertoy shaders are CC BY-NC-SA 3.0 unless their author says otherwise: keep this credit.
 
 export const ORBITS = 512;
