@@ -17,3 +17,13 @@
 - Code is in `static/orbit/`: `field.js` is the maths, `orbit.js` the renderer, `figure.js` the page wiring.
 - Keeps the sketch's field, 500 points per step, dot size, 0.997 fade and black on white. The framing is slightly tighter and recentred so the drawing fills the column.
 - Dots are drawn as GL points instead of testing every point at every pixel. Trails are filled in before the first frame, so it never starts blank.
+
+## Projects figure
+
+- The attractor from https://www.shadertoy.com/view/XsBcDy, with the same placement, markup, styles, no-WebGL and `?debug` behaviour as About.
+- Code is in `static/neuron/`: `field.js` is the maths, `neuron.js` the renderer, `figure.js` the page wiring.
+- Keeps the sketch's map and its green-to-blue gradient, on a transparent canvas. The gradient preview bar is left out.
+- 512 seeded orbits plot 6,000,000 soft dots over 20 seconds, starting with 100,000 so it is never blank. Nothing fades. It then stops rendering and keeps the drawing.
+- Each dot's strength scales with the canvas height squared over the total, so the darkness is the same at every size.
+- It pauses off screen or in a hidden tab. After a resize or a lost WebGL context, the same points are replayed at once up to where it was.
+- Reduced motion shows the finished drawing, made from 2,000,000 points.

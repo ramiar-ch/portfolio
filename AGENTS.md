@@ -7,6 +7,7 @@ Static site modelled on patrickcollison.com. No runtime dependencies; ESLint, Ty
 - `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` must all pass. Run `npx playwright install chromium` once before the e2e tests.
 - `static/attractor/`: the About figure. `figure.js` is the page wiring; do not change the shader maths or performance code in the other files. Mask the canvas in screenshot tests.
 - `static/orbit/`: the Experience figure, in the same `.attractor-figure` markup as About.
+- `static/neuron/`: the Projects figure, in the same `.attractor-figure` markup as About. It draws for 20 seconds and then stops.
 - LaTeX works in any page: `\(...\)` inline, `\[...\]` displayed. `latex.mjs` converts it to MathML with KaTeX (dev-only) at build time; invalid LaTeX fails the build.
 - `static/fourier/`: the square wave figure on Mathematics.
 - To add a page, create `pages/<slug>.html` (content only) and add it to `menu` in `site.mjs`.
