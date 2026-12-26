@@ -9,6 +9,7 @@ Static site modelled on patrickcollison.com. No runtime dependencies; ESLint, Ty
 - `static/orbit/`: the Experience figure, in the same `.attractor-figure` markup as About.
 - LaTeX works in any page: `\(...\)` inline, `\[...\]` displayed. `latex.mjs` converts it to MathML with KaTeX (dev-only) at build time; invalid LaTeX fails the build.
 - `static/fourier/`: the square wave figure on Mathematics.
+- `static/rnn/`: the attractor on Writing. `map.js` has the settings and the maths, `rnn.js` the canvas and playback.
 - To add a page, create `pages/<slug>.html` (content only) and add it to `menu` in `site.mjs`.
 - Links are relative and extensionless, so the site works under a subpath but the host must serve `/about` from `about.html` (GitHub Pages does).
 - Branches: work on `v2`. `v1` (tag `v1.0`) is the old ASCII portfolio; leave it alone. Pushing to `main` deploys to https://ramiar-ch.github.io/portfolio/, so only merge `v2` into it when asked.

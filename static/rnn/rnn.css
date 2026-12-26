@@ -1,0 +1,26 @@
+.rnn-figure {
+  margin: 0 0 1.5rem;
+  max-width: 26rem;
+}
+
+.rnn-figure canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+}
+
+.rnn-figure button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #0864c7;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (scripting: none) {
+  .rnn-figure {
+    display: none;
+  }
+}

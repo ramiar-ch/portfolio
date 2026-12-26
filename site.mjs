@@ -20,7 +20,14 @@ export const menu = [
   <script type="module" src="static/orbit/figure.js"></script>`,
   },
   { slug: 'projects', label: 'Projects' },
-  { slug: 'writing', label: 'Writing' },
+  {
+    slug: 'writing',
+    label: 'Writing',
+    head: `
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/rnn/rnn.css">
+  <script type="module" src="static/rnn/figure.js"></script>`,
+  },
   { slug: 'questions', label: 'Questions' },
   { slug: 'bookshelf', label: 'Bookshelf' },
   {
