@@ -23,8 +23,8 @@ async function openFigure(page, path) {
 /** @param {import('@playwright/test').Page} page */
 const isRunning = (page) => page.evaluate(() => /** @type {any} */ (window).attractor.stats().running);
 
-test('only About and Experience have an attractor', async ({ page }) => {
-  for (const path of ['/', '/projects', '/writing', '/mathematics']) {
+test('only About, Experience and Projects have an attractor', async ({ page }) => {
+  for (const path of ['/', '/writing', '/mathematics']) {
     await page.goto(path);
     await expect(page.locator('.attractor-figure')).toHaveCount(0);
   }
@@ -53,7 +53,7 @@ test('Experience is filled in at once with reduced motion', async ({ page }) => 
   expect(await isBuilding(page)).toBe(false);
 });
 
-for (const path of ['/about', '/experience']) {
+for (const path of ['/about', '/experience', '/projects']) {
   test.describe(path, () => {
     test('it is at the top of the column, animates and has no caption', async ({ page }) => {
       const figure = await openFigure(page, path);
