@@ -16,4 +16,4 @@
 - The active field from https://www.shadertoy.com/view/cdj3zz, with the same placement, markup, styles, reduced-motion, no-WebGL and `?debug` behaviour as About.
 - Code is in `static/orbit/`: `field.js` is the maths, `orbit.js` the renderer, `figure.js` the page wiring.
 - Keeps the sketch's field, 500 points per step, dot size, 0.997 fade and black on white. The framing is slightly tighter and recentred so the drawing fills the column.
-- Dots are drawn as GL points instead of testing every point at every pixel. Trails are filled in before the first frame, so it never starts blank.
+- Dots are drawn as GL points instead of testing every point at every pixel. On load the trails build up from blank over 3 seconds. After a resize, or with reduced motion, they are filled in at once.

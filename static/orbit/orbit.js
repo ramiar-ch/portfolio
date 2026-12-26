@@ -11,6 +11,7 @@ const STEP = 1 / 60;
 const MAX_STEPS = 4;
 const WARM_STEPS = 900;
 const BATCH = 10;
+const BUILD_SPEED = 5; // the first WARM_STEPS play this many times faster, so they take 3 seconds
 
 // The middle 80% of the canvas is visible, so this shows 0.55 either side of the centre.
 const CENTRE = [0.08, 0.1];
@@ -70,6 +71,8 @@ export function createOrbit(canvas) {
   let sizeDirty = true;
   let time = 0;
   let owed = 0;
+  let building = 0;
+  let started = false;
   let last = 0;
   let frameMs = 0;
   let rafId = 0;
@@ -138,7 +141,8 @@ export function createOrbit(canvas) {
     gl.drawArrays(gl.POINTS, 0, steps * COUNT);
   }
 
-  // Resizing clears the trails, so draw enough steps to fill them in again.
+  // The first time, the trails build up on screen. After that, resizing clears them,
+  // so draw enough steps to fill them in again. A still image is also filled in at once.
   function resize() {
     const scale = chooseRenderScale({
       cssWidth, cssHeight, devicePixelRatio: window.devicePixelRatio || 1,
@@ -153,8 +157,13 @@ export function createOrbit(canvas) {
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, trails, 0);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
-    time = Math.max(0, time - WARM_STEPS * STEP);
-    for (let i = 0; i < WARM_STEPS; i += BATCH) advance(BATCH);
+    if (running && !started) building = WARM_STEPS;
+    else {
+      building = 0;
+      time = Math.max(0, time - WARM_STEPS * STEP);
+      for (let i = 0; i < WARM_STEPS; i += BATCH) advance(BATCH);
+    }
+    started = true;
     sizeDirty = false;
   }
 
@@ -182,7 +191,9 @@ export function createOrbit(canvas) {
     const steps = Math.floor(owed / STEP + 0.1); // the 0.1 absorbs timer jitter at 60 Hz
     if (steps < 1) return;
     owed = steps > MAX_STEPS ? 0 : owed - steps * STEP;
-    draw(Math.min(steps, MAX_STEPS));
+    const drawn = building ? Math.min(steps * BUILD_SPEED, BATCH) : Math.min(steps, MAX_STEPS);
+    draw(drawn);
+    building = Math.max(0, building - drawn);
   }
 
   function sync() {
@@ -236,7 +247,7 @@ export function createOrbit(canvas) {
       manuallyPaused = false;
       sync();
     },
-    stats: () => ({ running, fps: running && frameMs ? Math.round(1000 / frameMs) : 0, pixels: canvas.width * canvas.height }),
+    stats: () => ({ running, building: building > 0, fps: running && frameMs ? Math.round(1000 / frameMs) : 0, pixels: canvas.width * canvas.height }),
     destroy() {
       destroyed = true;
       sync();
