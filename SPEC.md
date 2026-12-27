@@ -16,4 +16,16 @@
 - The active field from https://www.shadertoy.com/view/cdj3zz, with the same placement, markup, styles, reduced-motion, no-WebGL and `?debug` behaviour as About.
 - Code is in `static/orbit/`: `field.js` is the maths, `orbit.js` the renderer, `figure.js` the page wiring.
 - Keeps the sketch's field, 500 points per step, dot size, 0.997 fade and black on white. The framing is slightly tighter and recentred so the drawing fills the column.
-- Dots are drawn as GL points instead of testing every point at every pixel. Trails are filled in before the first frame, so it never starts blank.
+- Dots are drawn as GL points instead of testing every point at every pixel. On load the trails build up from blank over 3 seconds. After a resize, or with reduced motion, they are filled in at once.
+
+## Projects figure
+
+- The attractor from https://www.shadertoy.com/view/XsBcDy, with the same placement, markup, styles, no-WebGL and `?debug` behaviour as About.
+- Code is in `static/neuron/`: `field.js` is the maths, `neuron.js` the renderer, `figure.js` the page wiring.
+- Keeps the sketch's map and its green-to-blue gradient, on a transparent canvas. The gradient preview bar is left out.
+- Turned 20.8° anticlockwise from the sketch, so the long bottom edge is parallel to the text, and enlarged to fill the column.
+- 512 seeded orbits plot 300,000 dots over 20 seconds, starting from blank and speeding up. It then stops rendering and keeps the drawing. The dots are the same size as on Experience. The sketch's look would take millions of faint dots; fewer, stronger ones are easier to see and cheaper to draw.
+- Early dots are drawn in a stronger green so they can be seen one by one, then ease to their final strength as the lines fill in.
+- Dot strength scales with the canvas, so the darkness is about the same at every size.
+- It pauses off screen or in a hidden tab. After a resize or a lost WebGL context, the same points are replayed at once up to where it was.
+- Reduced motion shows the finished drawing.

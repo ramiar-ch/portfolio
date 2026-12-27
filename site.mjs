@@ -19,7 +19,14 @@ export const menu = [
   <link rel="stylesheet" href="static/attractor/attractor.css">
   <script type="module" src="static/orbit/figure.js"></script>`,
   },
-  { slug: 'projects', label: 'Projects' },
+  {
+    slug: 'projects',
+    label: 'Projects',
+    head: `
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/attractor/attractor.css">
+  <script type="module" src="static/neuron/figure.js"></script>`,
+  },
   { slug: 'writing', label: 'Writing' },
   { slug: 'questions', label: 'Questions' },
   { slug: 'bookshelf', label: 'Bookshelf' },

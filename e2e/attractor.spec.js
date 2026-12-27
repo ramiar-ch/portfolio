@@ -23,8 +23,8 @@ async function openFigure(page, path) {
 /** @param {import('@playwright/test').Page} page */
 const isRunning = (page) => page.evaluate(() => /** @type {any} */ (window).attractor.stats().running);
 
-test('only About and Experience have an attractor', async ({ page }) => {
-  for (const path of ['/', '/projects', '/writing', '/mathematics']) {
+test('only About, Experience and Projects have an attractor', async ({ page }) => {
+  for (const path of ['/', '/writing', '/mathematics']) {
     await page.goto(path);
     await expect(page.locator('.attractor-figure')).toHaveCount(0);
   }
@@ -35,7 +35,25 @@ test('About is drawn in colour', async ({ page }) => {
   expect(await page.evaluate(() => /** @type {any} */ (window).attractor.stats().mode)).toBe('colour');
 });
 
-for (const path of ['/about', '/experience']) {
+/** @param {import('@playwright/test').Page} page */
+const isBuilding = (page) => page.evaluate(() => /** @type {any} */ (window).attractor.stats().building);
+
+test('Experience builds up on load, but not after a resize', async ({ page }) => {
+  await openFigure(page, '/experience');
+  await expect.poll(() => isBuilding(page)).toBe(true);
+  await expect.poll(() => isBuilding(page), { timeout: 15_000 }).toBe(false);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForTimeout(300);
+  expect(await isBuilding(page)).toBe(false);
+});
+
+test('Experience is filled in at once with reduced motion', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFigure(page, '/experience');
+  expect(await isBuilding(page)).toBe(false);
+});
+
+for (const path of ['/about', '/experience', '/projects']) {
   test.describe(path, () => {
     test('it is at the top of the column, animates and has no caption', async ({ page }) => {
       const figure = await openFigure(page, path);
