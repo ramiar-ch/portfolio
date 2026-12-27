@@ -13,13 +13,15 @@ const TOTAL = 300_000;
 const BATCH = 10_000;
 const RESIZE_DELAY = 150; // ms
 
-// The middle 80% of the canvas is visible, so this shows 0.65 either side of the centre.
-const CENTRE = [-0.074, 0.114];
-const HALF_HEIGHT = 0.65 / 0.8;
+// Turned anticlockwise so the long bottom edge is horizontal.
+const ANGLE = (20.8 * Math.PI) / 180;
+// After turning. The middle 80% of the canvas is visible, so this shows 0.53 above and below the centre.
+const CENTRE = [-0.131, 0.147];
+const HALF_HEIGHT = 0.53 / 0.8;
 
-const RADIUS = 0.0022; // of the canvas height, about 0.8 CSS pixels in a full-width column
-const DENSITY = 0.128; // finished ink, averaged over a square as tall as the canvas
-const MAX_BOOST = 10; // how much stronger the first dots are drawn
+const DOT_AREA = 0.9; // pixels covered by one dot, counting its soft edge
+const DENSITY = 0.17; // finished ink, averaged over a square as tall as the canvas
+const FIRST_INK = 0.5; // strength of the first dots: bold, but still green
 
 const FULLSCREEN = `#version 300 es
 void main() {
@@ -28,22 +30,23 @@ void main() {
 
 const POINTS = `#version 300 es
 layout(location = 0) in vec2 point;
+uniform vec2 turn; // cos, sin
 uniform vec2 centre;
 uniform vec2 halfSize;
-uniform float radius;
 void main() {
-  gl_Position = vec4((point - centre) / halfSize, 0.0, 1.0);
-  gl_PointSize = 2.0 * radius + 2.0;
+  vec2 turned = mat2(turn.x, turn.y, -turn.y, turn.x) * point;
+  gl_Position = vec4((turned - centre) / halfSize, 0.0, 1.0);
+  gl_PointSize = 3.0;
 }`;
 
+// The same dot as Experience (orbit.js).
 const DOT = `#version 300 es
 precision highp float;
-uniform float radius;
 uniform float gain;
 out vec4 colour;
 void main() {
-  float d = length(gl_PointCoord - 0.5) * (2.0 * radius + 2.0);
-  colour = vec4(gain * (1.0 - smoothstep(radius - 0.75, radius + 0.75, d)));
+  float d = length(gl_PointCoord - 0.5) * 3.0 * 1.2 - 0.1;
+  colour = vec4(gain * (1.0 - smoothstep(0.0, 1.0, d)));
 }`;
 
 const INK = `#version 300 es
@@ -79,6 +82,7 @@ export function createNeuron(canvas) {
 
   let time = reducedMotion.matches ? DURATION : 0;
   let plotted = 0;
+  let gain = 0;
   let cssWidth = 0;
   let cssHeight = 0;
   let dirty = true;
@@ -143,12 +147,11 @@ export function createNeuron(canvas) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(dots);
+    gl.uniform2f(gl.getUniformLocation(dots, 'turn'), Math.cos(ANGLE), Math.sin(ANGLE));
     gl.uniform2f(gl.getUniformLocation(dots, 'centre'), CENTRE[0], CENTRE[1]);
     gl.uniform2f(gl.getUniformLocation(dots, 'halfSize'), (HALF_HEIGHT * canvas.width) / canvas.height, HALF_HEIGHT);
-    const radius = RADIUS * canvas.height;
-    const dotArea = Math.PI * (radius ** 2 + 0.11); // the 0.11 is the soft edge
-    gl.uniform1f(gl.getUniformLocation(dots, 'radius'), radius);
-    gl.uniform1f(gl.getUniformLocation(dots, 'gain'), (DENSITY * canvas.height ** 2) / (TOTAL * dotArea));
+    gain = (DENSITY * canvas.height ** 2) / (TOTAL * DOT_AREA);
+    gl.uniform1f(gl.getUniformLocation(dots, 'gain'), gain);
     writePoints = createOrbits();
     plotted = 0;
     dirty = false;
@@ -174,7 +177,7 @@ export function createNeuron(canvas) {
     gl.disable(gl.BLEND);
     gl.useProgram(ink);
     // Early dots are drawn strongly, easing to their final strength as the lines fill in.
-    gl.uniform1f(gl.getUniformLocation(ink, 'boost'), Math.min(MAX_BOOST, (TOTAL / Math.max(1, plotted)) ** 0.75));
+    gl.uniform1f(gl.getUniformLocation(ink, 'boost'), Math.max(1, Math.min(FIRST_INK / gain, (TOTAL / Math.max(1, plotted)) ** 0.75)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.classList.add('is-ready');
   }
