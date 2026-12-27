@@ -23,7 +23,9 @@
 - The attractor from https://www.shadertoy.com/view/XsBcDy, with the same placement, markup, styles, no-WebGL and `?debug` behaviour as About.
 - Code is in `static/neuron/`: `field.js` is the maths, `neuron.js` the renderer, `figure.js` the page wiring.
 - Keeps the sketch's map and its green-to-blue gradient, on a transparent canvas. The gradient preview bar is left out.
-- 512 seeded orbits plot 6,000,000 soft dots over 20 seconds, starting with 100,000 so it is never blank. Nothing fades. It then stops rendering and keeps the drawing.
-- Each dot's strength scales with the canvas height squared over the total, so the darkness is the same at every size.
+- Turned 20.8° anticlockwise from the sketch, so the long bottom edge is parallel to the text, and enlarged to fill the column.
+- 512 seeded orbits plot 300,000 dots over 20 seconds, starting from blank and speeding up. It then stops rendering and keeps the drawing. The dots are the same size as on Experience. The sketch's look would take millions of faint dots; fewer, stronger ones are easier to see and cheaper to draw.
+- Early dots are drawn in a stronger green so they can be seen one by one, then ease to their final strength as the lines fill in.
+- Dot strength scales with the canvas, so the darkness is about the same at every size.
 - It pauses off screen or in a hidden tab. After a resize or a lost WebGL context, the same points are replayed at once up to where it was.
-- Reduced motion shows the finished drawing, made from 2,000,000 points.
+- Reduced motion shows the finished drawing.

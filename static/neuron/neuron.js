@@ -9,50 +9,53 @@ import { chooseRenderScale } from '../attractor/attractor-utils.js';
 import { createOrbits } from './field.js';
 
 const DURATION = 20; // seconds
-const TOTAL = 6_000_000;
-const STILL_TOTAL = 2_000_000; // with reduced motion
-const FIRST = 100_000; // plotted before the first frame
-const BATCH = 50_000;
+const TOTAL = 300_000;
+const BATCH = 10_000;
 const RESIZE_DELAY = 150; // ms
 
-// The middle 80% of the canvas is visible, so this shows 0.65 either side of the centre.
-const CENTRE = [-0.074, 0.114];
-const HALF_HEIGHT = 0.65 / 0.8;
+// Turned anticlockwise so the long bottom edge is horizontal.
+const ANGLE = (20.8 * Math.PI) / 180;
+// After turning. The middle 80% of the canvas is visible, so this shows 0.53 above and below the centre.
+const CENTRE = [-0.131, 0.147];
+const HALF_HEIGHT = 0.53 / 0.8;
+
+const DOT_AREA = 0.9; // pixels covered by one dot, counting its soft edge
+const DENSITY = 0.17; // finished ink, averaged over a square as tall as the canvas
+const FIRST_INK = 0.5; // strength of the first dots: bold, but still green
 
 const FULLSCREEN = `#version 300 es
 void main() {
   gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0);
 }`;
 
-// Points are shared between the four channels, which INK adds up. Each total stays
-// smaller, so half floats still register the faint dots of a small canvas.
 const POINTS = `#version 300 es
 layout(location = 0) in vec2 point;
+uniform vec2 turn; // cos, sin
 uniform vec2 centre;
 uniform vec2 halfSize;
-flat out vec4 channel;
 void main() {
-  gl_Position = vec4((point - centre) / halfSize, 0.0, 1.0);
+  vec2 turned = mat2(turn.x, turn.y, -turn.y, turn.x) * point;
+  gl_Position = vec4((turned - centre) / halfSize, 0.0, 1.0);
   gl_PointSize = 3.0;
-  channel = vec4(equal(ivec4(gl_VertexID % 4), ivec4(0, 1, 2, 3)));
 }`;
 
+// The same dot as Experience (orbit.js).
 const DOT = `#version 300 es
 precision highp float;
 uniform float gain;
-flat in vec4 channel;
 out vec4 colour;
 void main() {
-  float q = max(0.0, 1.0 - length(gl_PointCoord - 0.5) * 3.0 / 1.3);
-  colour = channel * gain * q * q * (3.0 - 2.0 * q);
+  float d = length(gl_PointCoord - 0.5) * 3.0 * 1.2 - 0.1;
+  colour = vec4(gain * (1.0 - smoothstep(0.0, 1.0, d)));
 }`;
 
 const INK = `#version 300 es
 precision highp float;
 uniform highp sampler2D density;
+uniform float boost;
 out vec4 colour;
 void main() {
-  float v = min(dot(texelFetch(density, ivec2(gl_FragCoord.xy), 0), vec4(1.0)), 1.0);
+  float v = min(texelFetch(density, ivec2(gl_FragCoord.xy), 0).r * boost, 1.0);
   float a = sqrt(v);
   float t = smoothstep(0.2, 1.5, v);
   colour = vec4(vec3(0.2, 0.6, 0.2) * a * (1.0 - t) + vec3(0.4, 0.4, 0.9) * t, 1.0 - (1.0 - a) * (1.0 - t));
@@ -77,9 +80,9 @@ export function createNeuron(canvas) {
   /** @type {WebGLFramebuffer} */ let target;
   /** @type {ReturnType<typeof createOrbits>} */ let writePoints;
 
-  let total = reducedMotion.matches ? STILL_TOTAL : TOTAL;
   let time = reducedMotion.matches ? DURATION : 0;
   let plotted = 0;
+  let gain = 0;
   let cssWidth = 0;
   let cssHeight = 0;
   let dirty = true;
@@ -144,9 +147,11 @@ export function createNeuron(canvas) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.useProgram(dots);
+    gl.uniform2f(gl.getUniformLocation(dots, 'turn'), Math.cos(ANGLE), Math.sin(ANGLE));
     gl.uniform2f(gl.getUniformLocation(dots, 'centre'), CENTRE[0], CENTRE[1]);
     gl.uniform2f(gl.getUniformLocation(dots, 'halfSize'), (HALF_HEIGHT * canvas.width) / canvas.height, HALF_HEIGHT);
-    gl.uniform1f(gl.getUniformLocation(dots, 'gain'), (0.05 * canvas.height ** 2) / total);
+    gain = (DENSITY * canvas.height ** 2) / (TOTAL * DOT_AREA);
+    gl.uniform1f(gl.getUniformLocation(dots, 'gain'), gain);
     writePoints = createOrbits();
     plotted = 0;
     dirty = false;
@@ -156,7 +161,7 @@ export function createNeuron(canvas) {
     if (!cssWidth || !cssHeight) return;
     if (dirty) reset();
 
-    const goal = Math.round(FIRST + (total - FIRST) * (time / DURATION));
+    const goal = Math.round(TOTAL * (time / DURATION) ** 2); // slow at first, so single dots can be seen
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.enable(gl.BLEND);
     gl.useProgram(dots);
@@ -171,6 +176,8 @@ export function createNeuron(canvas) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.disable(gl.BLEND);
     gl.useProgram(ink);
+    // Early dots are drawn strongly, easing to their final strength as the lines fill in.
+    gl.uniform1f(gl.getUniformLocation(ink, 'boost'), Math.max(1, Math.min(FIRST_INK / gain, (TOTAL / Math.max(1, plotted)) ** 0.75)));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     canvas.classList.add('is-ready');
   }
@@ -215,12 +222,8 @@ export function createNeuron(canvas) {
     sync();
   }, { rootMargin: '100px' });
 
-  // A finished drawing stays as it is.
   function onMotionChange() {
-    if (!reducedMotion.matches || time >= DURATION) return;
-    total = STILL_TOTAL;
-    time = DURATION;
-    dirty = true;
+    if (reducedMotion.matches) time = DURATION;
     sync();
   }
   /** @param {Event} event */
@@ -254,7 +257,7 @@ export function createNeuron(canvas) {
       manuallyPaused = false;
       sync();
     },
-    stats: () => ({ running, points: plotted, total, fps: running && frameMs ? Math.round(1000 / frameMs) : 0, pixels: canvas.width * canvas.height }),
+    stats: () => ({ running, points: plotted, fps: running && frameMs ? Math.round(1000 / frameMs) : 0, pixels: canvas.width * canvas.height }),
     destroy() {
       destroyed = true;
       sync();

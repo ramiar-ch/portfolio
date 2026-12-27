@@ -22,14 +22,14 @@ test('it draws for 20 seconds, then stops and survives a resize and a lost conte
   await openFigure(page);
   const start = await stats(page);
   expect(start.running).toBe(true);
-  expect(start.points).toBeGreaterThanOrEqual(100_000);
+  expect(start.points).toBeLessThan(100_000);
   await expect.poll(async () => (await stats(page)).running, { timeout: 60_000 }).toBe(false);
-  expect((await stats(page)).points).toBe(6_000_000);
+  expect((await stats(page)).points).toBe(300_000);
 
   const { pixels } = await stats(page);
   await page.setViewportSize({ width: 390, height: 800 });
   await expect.poll(async () => (await stats(page)).pixels, { timeout: 15_000 }).toBeLessThan(pixels);
-  expect(await stats(page)).toMatchObject({ running: false, points: 6_000_000 });
+  expect(await stats(page)).toMatchObject({ running: false, points: 300_000 });
 
   const figure = page.locator('.attractor-frame');
   const before = await figure.screenshot();
@@ -55,11 +55,11 @@ test('it continues from the same point after a pause off screen', async ({ page 
   expect((await stats(page)).points).toBe(points);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect.poll(async () => (await stats(page)).points).toBeGreaterThan(points);
-  expect((await stats(page)).points).toBeLessThan(6_000_000);
+  expect((await stats(page)).points).toBeLessThan(300_000);
 });
 
 test('reduced motion shows the finished drawing', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await openFigure(page);
-  expect(await stats(page)).toMatchObject({ running: false, points: 2_000_000, total: 2_000_000 });
+  expect(await stats(page)).toMatchObject({ running: false, points: 300_000 });
 });
