@@ -10,7 +10,7 @@ export default [
     languageOptions: {
       globals: readonly([
         'window', 'document', 'location', 'console', 'URLSearchParams', 'ResizeObserver',
-        'IntersectionObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLCanvasElement', 'performance',
+        'IntersectionObserver', 'requestAnimationFrame', 'cancelAnimationFrame', 'HTMLCanvasElement', 'fetch', 'createImageBitmap',
       ]),
     },
   },

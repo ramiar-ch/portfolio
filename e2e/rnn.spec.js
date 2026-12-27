@@ -2,22 +2,16 @@
 import { expect, test } from '@playwright/test';
 
 /** @param {import('@playwright/test').Page} page */
-const pointsDrawn = async (page) => Number(await page.locator('.rnn-figure canvas').getAttribute('data-points'));
-
-/** @param {import('@playwright/test').Page} page */
-async function expectSteady(page) {
-  await page.waitForTimeout(100);
-  const before = await pointsDrawn(page);
-  await page.waitForTimeout(400);
-  expect(await pointsDrawn(page)).toBe(before);
-  return before;
+async function openFigure(page) {
+  await page.goto('/writing?debug');
+  const webgl = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')));
+  if (!webgl) await expect(page.locator('.rnn-figure')).toBeHidden();
+  test.skip(!webgl, 'No WebGL 2 here: the figure is hidden, as intended');
+  await expect(page.locator('.rnn-figure canvas')).toHaveClass(/is-ready/);
 }
 
 /** @param {import('@playwright/test').Page} page */
-async function expectRising(page) {
-  const before = await pointsDrawn(page);
-  await expect.poll(() => pointsDrawn(page)).toBeGreaterThan(before);
-}
+const stats = (page) => page.evaluate(() => /** @type {any} */ (window).attractor.stats());
 
 /** @type {string[]} */
 let errors;
@@ -30,87 +24,76 @@ test.beforeEach(({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-test('Pause stops the count and Play resumes it, by keyboard', async ({ page }) => {
-  await page.goto('/writing');
+test('it is first on the page, labelled, and has no button', async ({ page }) => {
+  await openFigure(page);
+  await expect(page.locator('#content > :first-child')).toHaveClass('rnn-figure');
   await expect(page.getByRole('img', { name: /attractor/ })).toBeVisible();
-  await expectRising(page);
-  await page.getByRole('button', { name: 'Pause' }).focus();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Play' })).toBeFocused();
-  const paused = await expectSteady(page);
-  await page.keyboard.press('Space');
-  await expect.poll(() => pointsDrawn(page)).toBeGreaterThan(paused);
+  await expect(page.locator('.rnn-figure button')).toHaveCount(0);
 });
 
-test('reduced motion shows a still image with a Play button', async ({ page }) => {
+test('it builds up on load, keeps running, and does not rebuild after a resize', async ({ page }) => {
+  await openFigure(page);
+  expect((await stats(page)).building).toBe(true);
+  await expect.poll(async () => (await stats(page)).building, { timeout: 15_000 }).toBe(false);
+  expect((await stats(page)).running).toBe(true);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.waitForTimeout(300);
+  expect(await stats(page)).toMatchObject({ building: false, running: true });
+});
+
+test('it has orange and purple ink', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/writing');
-  await expect.poll(() => pointsDrawn(page)).toBe(2_000_000);
-  await expectSteady(page);
-  await page.getByRole('button', { name: 'Play' }).click();
-  await expect.poll(() => pointsDrawn(page)).toBeLessThan(2_000_000);
-  await expectRising(page);
+  await openFigure(page);
+  const image = (await page.locator('.rnn-figure canvas').screenshot()).toString('base64');
+  const { orange, purple } = await page.evaluate(async (data) => {
+    const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const context = /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d'));
+    context.drawImage(bitmap, 0, 0);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+    let orange = 0;
+    let purple = 0;
+    for (let i = 0; i < pixels.length; i += 4) {
+      const [r, g, b] = pixels.subarray(i, i + 3);
+      if (r > 220 && b < g && g < 220) orange++;
+      if (b > g + 60 && r < 190) purple++;
+    }
+    return { orange, purple };
+  }, image);
+  expect(orange).toBeGreaterThan(500);
+  expect(purple).toBeGreaterThan(500);
 });
 
-test('it pauses off screen and carries on from the same point', async ({ page }) => {
-  await page.goto('/writing');
+test('reduced motion shows a still image, filled in at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openFigure(page);
+  expect(await stats(page)).toMatchObject({ building: false, running: false });
+});
+
+test('it stops off screen and resumes on return', async ({ page }) => {
+  await openFigure(page);
   await page.addStyleTag({ content: '#content { padding-bottom: 3000px; }' });
-  await expectRising(page);
   await page.evaluate(() => window.scrollTo(0, 2500));
-  const paused = await expectSteady(page);
-  expect(paused).toBeGreaterThan(0);
+  await expect.poll(async () => (await stats(page)).running).toBe(false);
   await page.evaluate(() => window.scrollTo(0, 0));
-  await expect.poll(() => pointsDrawn(page)).toBeGreaterThan(paused);
+  await expect.poll(async () => (await stats(page)).running).toBe(true);
 });
 
-test('a new width restarts it, a new height does not', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto('/writing');
-  await expect.poll(() => pointsDrawn(page), { timeout: 15_000 }).toBeGreaterThan(400_000);
-  await page.setViewportSize({ width: 390, height: 700 });
-  await page.waitForTimeout(200);
-  expect(await pointsDrawn(page)).toBeGreaterThan(400_000);
-  await page.setViewportSize({ width: 340, height: 700 });
-  await expect.poll(() => pointsDrawn(page), { intervals: [50] }).toBeLessThan(400_000);
-  await expectRising(page);
-});
-
-test('resizing while paused redraws the same points and stays paused', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 800 });
-  await page.goto('/writing');
-  await expectRising(page);
-  await page.getByRole('button', { name: 'Pause' }).click();
-  const paused = await expectSteady(page);
-  await page.setViewportSize({ width: 340, height: 800 });
-  await expect(page.locator('.rnn-figure canvas')).toHaveJSProperty('width', await page.locator('.rnn-figure canvas').evaluate((canvas) => canvas.clientWidth));
-  expect(await expectSteady(page)).toBe(paused);
-  await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
-});
-
-test('it stops for good at 20 million points and offers a replay', async ({ page }) => {
-  test.setTimeout(90_000);
-  await page.goto('/writing');
-  await expect.poll(() => pointsDrawn(page), { timeout: 75_000 }).toBe(20_000_000);
-  await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
-  const frames = await page.evaluate(async () => {
-    let count = 0;
-    const original = window.requestAnimationFrame;
-    window.requestAnimationFrame = (callback) => {
-      count++;
-      return original.call(window, callback);
-    };
-    await new Promise((resolve) => window.setTimeout(resolve, 300));
-    return count;
+test('it is hidden without WebGL', async ({ page }) => {
+  await page.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
   });
-  expect(frames).toBe(0);
-  await page.getByRole('button', { name: 'Replay' }).click();
-  await expect.poll(() => pointsDrawn(page)).toBeLessThan(20_000_000);
+  await page.goto('/writing');
+  await expect(page.locator('.rnn-figure')).toBeHidden();
+  await expect(page.locator('#content .post').first()).toBeVisible();
 });
 
 for (const width of [1280, 800, 390, 320]) {
   test(`it is square and fits the column at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await page.goto('/writing');
+    await openFigure(page);
     const { box, column, overflow } = await page.evaluate(() => ({
       box: /** @type {Element} */ (document.querySelector('.rnn-figure canvas')).getBoundingClientRect().toJSON(),
       column: /** @type {Element} */ (document.querySelector('#content .post')).getBoundingClientRect().toJSON(),

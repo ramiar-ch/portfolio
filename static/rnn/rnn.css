@@ -7,16 +7,7 @@
   display: block;
   width: 100%;
   aspect-ratio: 1;
-}
-
-.rnn-figure button {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: #0864c7;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
+  pointer-events: none;
 }
 
 @media (scripting: none) {

@@ -1,5 +1,5 @@
 // @ts-check
-// Draws the orbit in field.js as fading ink trails (WebGL 2).
+// Draws the orbit in field.js, or another one passed in, as fading ink trails (WebGL 2).
 // The sketch tests every orbit point at every pixel; this draws the same dots as
 // GL points into a half-float buffer, which costs far less.
 // Returns null if WebGL 2 or half-float buffers are unavailable.
@@ -13,9 +13,21 @@ const WARM_STEPS = 900;
 const BATCH = 10;
 const BUILD_SPEED = 5; // the first WARM_STEPS play this many times faster, so they take 3 seconds
 
-// The middle 80% of the canvas is visible, so this shows 0.55 either side of the centre.
-const CENTRE = [0.08, 0.1];
-const HALF_HEIGHT = 0.55 / 0.8;
+/**
+ * @typedef {object} Orbit
+ * @property {typeof writeOrbit} writeOrbit
+ * @property {number[]} centre
+ * @property {number} halfHeight from the centre to the top of the canvas
+ * @property {string} ink GLSL colour. trail.r is how many dots overlap, trail.a how opaque they are.
+ */
+
+/** @type {Orbit} */
+const EXPERIENCE = {
+  writeOrbit,
+  centre: [0.08, 0.1],
+  halfHeight: 0.55 / 0.8, // the middle 80% of the canvas is visible, so this shows 0.55 either side
+  ink: 'vec3(0)',
+};
 
 const FULLSCREEN = `#version 300 es
 void main() {
@@ -40,12 +52,14 @@ void main() {
   colour = vec4(1.0 - smoothstep(0.0, 1.0, d));
 }`;
 
-const INK = `#version 300 es
+/** @param {string} ink */
+const inkShader = (ink) => `#version 300 es
 precision highp float;
 uniform highp sampler2D trails;
 out vec4 colour;
 void main() {
-  colour = vec4(0.0, 0.0, 0.0, texelFetch(trails, ivec2(gl_FragCoord.xy), 0).a);
+  vec4 trail = texelFetch(trails, ivec2(gl_FragCoord.xy), 0);
+  colour = vec4((${ink}) * trail.a, trail.a);
 }`;
 
 // Must be enabled again after a lost context.
@@ -53,8 +67,11 @@ void main() {
 const enableHalfFloat = (gl) =>
   gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float');
 
-/** @param {HTMLCanvasElement} canvas */
-export function createOrbit(canvas) {
+/**
+ * @param {HTMLCanvasElement} canvas
+ * @param {Orbit} orbit
+ */
+export function createOrbit(canvas, orbit = EXPERIENCE) {
   const context = canvas.getContext('webgl2', { antialias: false, depth: false });
   if (!context || !enableHalfFloat(context)) return null;
   const gl = context;
@@ -104,7 +121,7 @@ export function createOrbit(canvas) {
 
   function setup() {
     dots = link(POINTS, DOT);
-    ink = link(FULLSCREEN, INK);
+    ink = link(FULLSCREEN, inkShader(orbit.ink));
     trails = gl.createTexture();
     target = gl.createFramebuffer();
     gl.bindTexture(gl.TEXTURE_2D, trails);
@@ -121,7 +138,7 @@ export function createOrbit(canvas) {
   function advance(steps) {
     for (let i = 0; i < steps; i++) {
       time += STEP;
-      writeOrbit(time, points, i * COUNT * 2);
+      orbit.writeOrbit(time, points, i * COUNT * 2);
     }
     gl.bindFramebuffer(gl.FRAMEBUFFER, target);
     gl.enable(gl.BLEND);
@@ -134,9 +151,9 @@ export function createOrbit(canvas) {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
 
     gl.useProgram(dots);
-    gl.uniform2f(gl.getUniformLocation(dots, 'centre'), CENTRE[0], CENTRE[1]);
-    gl.uniform2f(gl.getUniformLocation(dots, 'halfSize'), (HALF_HEIGHT * canvas.width) / canvas.height, HALF_HEIGHT);
-    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    gl.uniform2f(gl.getUniformLocation(dots, 'centre'), orbit.centre[0], orbit.centre[1]);
+    gl.uniform2f(gl.getUniformLocation(dots, 'halfSize'), (orbit.halfHeight * canvas.width) / canvas.height, orbit.halfHeight);
+    gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.bufferSubData(gl.ARRAY_BUFFER, 0, points, 0, steps * COUNT * 2);
     gl.drawArrays(gl.POINTS, 0, steps * COUNT);
   }
@@ -229,7 +246,7 @@ export function createOrbit(canvas) {
     sync();
   }
 
-  canvas.setAttribute('aria-hidden', 'true');
+  if (!canvas.hasAttribute('aria-label')) canvas.setAttribute('aria-hidden', 'true');
   canvas.addEventListener('webglcontextlost', onContextLost);
   canvas.addEventListener('webglcontextrestored', onContextRestored);
   document.addEventListener('visibilitychange', sync);
