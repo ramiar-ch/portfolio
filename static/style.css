@@ -72,6 +72,58 @@ body {
   margin-bottom: 0.7em;
 }
 
+#content ul.exp {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#content .exp li {
+  margin-bottom: 1.4em;
+}
+
+#content .exp li:last-child {
+  margin-bottom: 0;
+}
+
+#content .exp .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 1em;
+}
+
+#content .exp .co {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #000;
+}
+
+#content .exp .lg {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+}
+
+#content .exp .when {
+  color: #999;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#content .exp .role {
+  color: #666;
+  margin-top: 2px;
+}
+
+#content .exp .sum {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 3px;
+}
+
 #content img {
   max-width: 100%;
 }
