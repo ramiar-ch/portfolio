@@ -6,7 +6,7 @@ import { layout } from './layout.mjs';
 import { menu } from './site.mjs';
 
 const root = import.meta.dirname;
-const pages = [{ slug: 'index', label: 'Home' }, ...menu];
+const pages = [{ ...menu.find((p) => p.slug === 'about'), slug: 'index', source: 'about' }, ...menu];
 const types = {
   '.css': 'text/css',
   '.gif': 'image/gif',
@@ -19,8 +19,8 @@ const types = {
   '.woff2': 'font/woff2',
 };
 
-const render = async ({ slug, label, head }) =>
-  layout(label, renderLatex(await readFile(join(root, 'pages', `${slug}.html`), 'utf8')), head);
+const render = async ({ slug, source = slug, label, head }) =>
+  layout(label, renderLatex(await readFile(join(root, 'pages', `${source}.html`), 'utf8')), head);
 
 async function build() {
   const dist = join(root, 'dist');
