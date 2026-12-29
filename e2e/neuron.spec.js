@@ -6,7 +6,7 @@ const stats = (page) => page.evaluate(() => /** @type {any} */ (window).attracto
 
 /** @param {import('@playwright/test').Page} page */
 async function openFigure(page) {
-  await page.goto('/projects?debug');
+  await page.goto('/questions?debug');
   const webgl = await page.evaluate(() => Boolean(document.createElement('canvas').getContext('webgl2')));
   test.skip(!webgl, 'No WebGL 2 here: the figure is hidden, as intended');
   await expect(page.locator('.attractor')).toHaveClass(/is-ready/);

@@ -18,9 +18,9 @@
 - Keeps the sketch's field, 500 points per step, dot size, 0.997 fade and black on white. The framing is slightly tighter and recentred so the drawing fills the column.
 - Dots are drawn as GL points instead of testing every point at every pixel. On load the trails build up from blank over 3 seconds. After a resize, or with reduced motion, they are filled in at once.
 
-## Projects figure
+## Questions figure
 
-- The attractor from https://www.shadertoy.com/view/XsBcDy, with the same placement, markup, styles, no-WebGL and `?debug` behaviour as About.
+- The attractor from https://www.shadertoy.com/view/XsBcDy on Questions, with the same placement, markup, styles, no-WebGL and `?debug` behaviour as About.
 - Code is in `static/neuron/`: `field.js` is the maths, `neuron.js` the renderer, `figure.js` the page wiring.
 - Keeps the sketch's map and its green-to-blue gradient, on a transparent canvas. The gradient preview bar is left out.
 - Turned 20.8° anticlockwise from the sketch, so the long bottom edge is parallel to the text, and enlarged to fill the column.
@@ -29,3 +29,9 @@
 - Dot strength scales with the canvas, so the darkness is about the same at every size.
 - It pauses off screen or in a hidden tab. After a resize or a lost WebGL context, the same points are replayed at once up to where it was.
 - Reduced motion shows the finished drawing.
+
+## Projects cards
+
+- Projects is a 2-column grid of cards (1 column at 480px or narrower). Each card has a 16:9 video cover with a thin border, a bold title with a GitHub icon, an external-link icon and the year on the right, and a grey description.
+- The icon links open the project in a new tab. Cards are listed in `pages/projects.html`.
+- Covers are `static/projects/<slug>.mp4`, wired in with a commented `<source>` in the card's `<video>`. `static/projects/covers.js` plays the cover on hover or focus and pauses on leave, keeping `currentTime` so it resumes where it stopped. On touch, a tap toggles playback.

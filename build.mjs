@@ -12,9 +12,11 @@ const types = {
   '.gif': 'image/gif',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript',
+  '.mp4': 'video/mp4',
   '.pdf': 'application/pdf',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
+  '.webm': 'video/webm',
   '.webp': 'image/webp',
   '.woff2': 'font/woff2',
 };
@@ -38,7 +40,19 @@ function serve() {
       const { pathname } = new URL(req.url, 'http://localhost');
       if (pathname.startsWith('/static/')) {
         const file = await readFile(join(root, decodeURIComponent(pathname)));
-        return res.writeHead(200, { 'Content-Type': types[extname(pathname)] ?? 'application/octet-stream' }).end(file);
+        const headers = {
+          'Content-Type': types[extname(pathname)] ?? 'application/octet-stream',
+          'Accept-Ranges': 'bytes',
+        };
+        const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? '');
+        if (range) {
+          const start = Number(range[1]);
+          const end = Math.min(range[2] ? Number(range[2]) : file.length - 1, file.length - 1);
+          return res
+            .writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${file.length}` })
+            .end(file.subarray(start, end + 1));
+        }
+        return res.writeHead(200, headers).end(file);
       }
       const slug = pathname.slice(1).replace(/\.html$/, '') || 'index';
       const page = pages.find((p) => p.slug === slug);

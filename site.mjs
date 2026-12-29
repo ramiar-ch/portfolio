@@ -24,8 +24,7 @@ export const menu = [
     label: 'Projects',
     head: `
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="static/attractor/attractor.css">
-  <script type="module" src="static/neuron/figure.js"></script>`,
+  <script type="module" src="static/projects/covers.js"></script>`,
   },
   {
     slug: 'writing',
@@ -35,7 +34,14 @@ export const menu = [
   <link rel="stylesheet" href="static/rnn/rnn.css">
   <script type="module" src="static/rnn/figure.js"></script>`,
   },
-  { slug: 'questions', label: 'Questions' },
+  {
+    slug: 'questions',
+    label: 'Questions',
+    head: `
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/attractor/attractor.css">
+  <script type="module" src="static/neuron/figure.js"></script>`,
+  },
   { slug: 'bookshelf', label: 'Bookshelf' },
   {
     slug: 'mathematics',

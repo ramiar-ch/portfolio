@@ -124,6 +124,76 @@ body {
   margin-top: 3px;
 }
 
+#content ul.projects {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px 16px;
+}
+
+#content .projects li {
+  margin-bottom: 0;
+}
+
+#content .projects .cover {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #f4f4f4;
+  border: 1px solid #e5e5e5;
+}
+
+#content .projects .head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  column-gap: 1em;
+  margin-top: 8px;
+}
+
+#content .projects .head b {
+  font-size: 15px;
+  color: #000;
+}
+
+#content .projects .meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #999;
+}
+
+#content .projects .meta a,
+#content .projects .meta a:visited {
+  display: flex;
+  color: #999;
+}
+
+#content .projects .meta a:hover {
+  color: #333;
+}
+
+#content .projects .meta svg {
+  width: 15px;
+  height: 15px;
+}
+
+#content .projects .when {
+  color: #999;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#content .projects .sum {
+  color: #888;
+  font-size: 12px;
+  line-height: 1.4;
+  margin: 4px 0 0;
+}
+
 #content img {
   max-width: 100%;
 }
@@ -201,6 +271,12 @@ sub {
 @media (max-width: 900px) {
   #left {
     display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  #content ul.projects {
+    grid-template-columns: 1fr;
   }
 }
 
