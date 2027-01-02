@@ -5,10 +5,9 @@ test('it renders four cards with linked icon buttons', async ({ page }) => {
   await page.goto('/projects');
   const cards = page.locator('.projects li');
   await expect(cards).toHaveCount(4);
-  const links = cards.first().locator('.meta a');
-  await expect(links).toHaveCount(2);
-  for (const link of await links.all()) {
-    await expect(link).toHaveAttribute('href', /.+/);
+  await expect(cards.locator('.head b')).toHaveText(['CA-lamity', 'statarb-lab', 'lob-mm-sim', 'ASCII Grapher']);
+  for (const link of await page.locator('.projects .meta a').all()) {
+    await expect(link).toHaveAttribute('href', /^https:\/\//);
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', 'noopener');
     await expect(link).toHaveAttribute('aria-label', /.+/);
